@@ -6,6 +6,7 @@ appId: ph.siklo.app
 - launchApp:
     clearState: true
 - extendedWaitUntil: { visible: "Know your cycle.*", timeout: 60000 }
+- waitForAnimationToEnd
 - takeScreenshot: 01-welcome
 - tapOn: "Get started.*"
 - extendedWaitUntil: { visible: "What should we call you.*", timeout: 15000 }
@@ -30,6 +31,7 @@ appId: ph.siklo.app
 - takeScreenshot: 03-dates
 - tapOn: "Save"
 - extendedWaitUntil: { visible: "My period started", timeout: 15000 }
+- waitForAnimationToEnd
 - takeScreenshot: 04-today-empty
 - tapOn: "My period started"
 - tapOn: "Yesterday.*"
@@ -63,9 +65,11 @@ appId: ph.siklo.app
 - stopApp
 - launchApp
 - extendedWaitUntil: { visible: "Day 2 of your period.*", timeout: 60000 }
+- waitForAnimationToEnd
 - takeScreenshot: 12-reopened
 - tapOn: "Profile"
 - extendedWaitUntil: { visible: "Everything here is kept on this device.*", timeout: 15000 }
+- waitForAnimationToEnd
 - takeScreenshot: 13-profile
 - scrollUntilVisible: { element: "Appearance.*", direction: DOWN, centerElement: true }
 - tapOn: "Appearance.*"
