@@ -129,7 +129,9 @@ html:has(.sheet.show) .toast.show{transform:translate(-50%,0)}
 
 /* The tab bar makes room for the keyboard while a question is typed */
 .tabbar .tab-ask{transition:opacity .18s ease,transform .18s ease}
-html.typing .tabbar{display:none}
+html.typing .tabbar{visibility:hidden}   /* not display:none, which Android's screen reader is slow to undo */
+html[data-theme="dark"] [data-screen="home"] .day.p b{color:#2A0D19}   /* dark on pink reads better than white */
+html.typing [data-screen="ask"] .foot{padding-bottom:12px}
 /* On the Ask screen the middle tab is flat, so it stays put and keeps its label */
 .tabbar .tab-ask-flat{opacity:1;transform:none;pointer-events:auto}
 

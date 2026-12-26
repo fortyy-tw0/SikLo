@@ -11,10 +11,5 @@
   "ios": {
     "contentInset": "never",
     "webContentsDebuggingEnabled": false
-  },
-  "plugins": {
-    "Keyboard": {
-      "resize": "native"
-    }
   }
 }

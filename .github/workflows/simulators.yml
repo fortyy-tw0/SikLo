@@ -67,7 +67,7 @@ jobs:
         if: always()
         run: |
           python3 -m venv /tmp/v && /tmp/v/bin/pip -q install pillow
-          test -f out/errors.txt && head -c 6000 out/errors.txt
+          cat out/on-screen.txt 2>/dev/null || true
           /tmp/v/bin/python .github/scripts/sheet.py out
       - uses: actions/upload-artifact@v4
         if: always()
@@ -100,7 +100,7 @@ jobs:
         if: always()
         run: |
           python3 -m venv /tmp/v && /tmp/v/bin/pip -q install pillow
-          test -f out/errors.txt && head -c 6000 out/errors.txt
+          cat out/on-screen.txt 2>/dev/null || true
           /tmp/v/bin/python .github/scripts/sheet.py out
       - uses: actions/upload-artifact@v4
         if: always()
