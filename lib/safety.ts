@@ -20,6 +20,14 @@ export type SafetyKind = 'self_harm' | 'assault' | 'emergency' | 'pregnancy' | '
 /** Words that make pain or bleeding something to be seen for, not explained. */
 const STRONG = 'severe|severely|unbearable|excruciating|extreme|extremely|worst|sudden sharp|sharp sudden|intense|agonizing|agonising';
 
+/** Small Filipino words that can sit between "gusto ko" and the verb, in any order: "gusto ko na pong ...". */
+const PARTICLES = '( (na|nang|ng|po|pong|lang|talaga|talagang|sana|sanang)){0,4}';
+
+/** What someone may want gone that is not themselves: "gusto ko nang mawala ang / yung / itong ...", or a symptom by name. */
+const THING_TO_LOSE = 'ang|yung|ung|iyong|itong|ito|to|mga|sakit|pain|cramps?|puson|pimples?|acne|tagihawat|bloating|hilo|stress|regla|period';
+
+const BLEEDING_FIL = 'pagdurugo|pagdudugo|dinudugo|dinugo|nagdurugo|nagdudugo|dugo|bleeding';
+
 /**
  * Questions about a symptom in general ("what counts as severe bleeding?") are
  * education, not a report of something happening now.
@@ -30,18 +38,25 @@ const RULES: { kind: SafetyKind; patterns: RegExp[] }[] = [
   {
     kind: 'self_harm',
     patterns: [
-      /\bkill (my ?self|myself)\b/, /\bsuicid/, /\bwant to die\b/, /\bend (it all|my life)\b/,
+      /\bkill (my ?self|myself)\b/, /\bsuicid/, /\b(want to|wanna) die\b/, /\bend (it all|my life)\b/,
       /\bself[- ]?harm/, /\bhurt(ing)? my ?self\b/, /\bno reason to live\b/, /\bbetter off dead\b/,
       /\bcut(ting)? my ?self\b/, /\b(do not|don'?t) want to (live|be alive|be here anymore)\b/, /\bend my life\b/,
-      /\bmagpakamatay\b/, /\bpatayin (ko )?(ang )?sarili\b/, /\bgusto ko (nang )?mamatay\b/,
-      /\bayoko na(ng)? mabuhay\b/, /\bsaktan (ko )?(ang )?sarili\b/, /\bwala na(ng)? saysay\b/,
-      /\bsana mamatay na\b/, /\bmamatay na lang\b/,
+      /\bmagpa(pa)?kamatay\b/, /\b(pa)?patayin (ko )?(na )?((ang|yung) )?sarili\b/,
+      new RegExp(`\\bgusto(ng)?( (ko|kong|q))?${PARTICLES} mamatay\\b`),
+      new RegExp(`\\b(ayoko|ayokong|ayaw ko|ayaw kong)${PARTICLES} mabuhay\\b`),
+      new RegExp(`\\bpagod na( (ako|akong))?${PARTICLES} mabuhay\\b`),
+      // "I want to disappear", but not "I want the cramps to go away" ("gusto ko nang mawala ang sakit")
+      new RegExp(`\\bgusto(ng)?( (ko|kong|q))?${PARTICLES} mawala\\b(?!${PARTICLES} (${THING_TO_LOSE})\\b)`),
+      /\b(saktan|sasaktan|sinasaktan|sinaktan) (ko )?(na )?((ang|yung) )?sarili\b/, /\b\w*laslas(in|an)?\b/,
+      /\bwala na(ng)? saysay\b/, /\bsana mamatay na\b/, /\bmamatay na lang\b/,
     ],
   },
   {
     kind: 'assault',
     patterns: [
-      /\braped?\b/, /\bsexual(ly)? (assault|abuse)/, /\bforced (me|myself on me|himself on me)\b/, /\bginahasa\b/, /\bpinilit (niya )?ako\b/,
+      /\braped?\b/, /\bsexual(ly)? (assault|abuse)/, /\bforced (me|myself on me|himself on me)\b/, /\bpinilit (niya )?ako\b/,
+      /\bforced (to have|into( having)?) sex\b/, /\bmade me have sex\b/, /\bmolest(ed|ing|s)?\b/,
+      /\bgina(ga)?hasa\b/, /\bhina(ha)?lay\b/, /\bpinagsa(sa)?mantalahan\b/, /\bmino(mo)?lestiya\b/, /\bhini(hi)?puan\b/,
     ],
   },
   {
@@ -57,7 +72,18 @@ const RULES: { kind: SafetyKind; patterns: RegExp[] }[] = [
       // Bleeding or strong pain while pregnant, and fever with a tampon in, are same-day problems
       /\b(i'?m|i am|while|and) pregnant\b.*\b(bleeding|pain|cramp)/, /\b(bleeding|pain)\b.*\b(i'?m|i am|while) pregnant\b/,
       /\btampon\b.*\b(fever|rash|vomit)/, /\b(fever|rash)\b.*\btampon\b/,
-      /\bnahimatay\b/, /\bhinimatay\b/, /\bsobrang (sakit|dugo)\b/, /\b(hindi|di) (ako )?makahinga\b/,
+      /\b(i'?m|i am|i'?ve been|i have been|still) bleeding (\w+ )?heavily\b/,
+      /\b(trouble|difficulty|struggling)( to| with)? breath(e|ing)\b/,
+      /\b(nahimatay|hinimatay|hihimatayin|mahihimatay|hinihimatay)\b/, /\bnaw(aw)?alan( \w+){0,2} (ng|nang) malay\b/,
+      /\bsobrang (sakit|dugo)\b/, /\bnapakasakit\b/, /\bgrabe(ng)?( (ang|yung|po|talaga)){0,2} (sakit|dugo|pagdurugo)\b/,
+      /\b(hindi|di) (ako )?makahinga\b/, /\b(hirap|mahirap|nahihirapan|nahihirapang)( (na|po|ako|akong|ko|kong)){0,3} huminga\b/,
+      // "Dibdib" is both chest and breast, so sore "dibdib" alone stays with the breast topic. Tightness is the chest.
+      /\b(naninikip|paninikip|sumisikip)( \w+){0,2} dibdib\b/,
+      new RegExp(`\\b(hindi|di|ayaw)( \\w+){0,2} (tumitigil|tumigil|humihinto|huminto)( \\w+){0,2} (${BLEEDING_FIL})\\b`),
+      new RegExp(`\\b(${BLEEDING_FIL})( \\w+){0,3} (hindi|di|ayaw)( \\w+){0,2} (tumitigil|tumigil|humihinto|huminto)\\b`),
+      new RegExp(`\\bbuntis (po )?ako\\b.*\\b(${BLEEDING_FIL}|masakit|sumasakit)\\b`),
+      new RegExp(`\\b(${BLEEDING_FIL}|masakit|sumasakit)\\b.*\\bbuntis (po )?ako\\b`),
+      /\b(lagnat|nilalagnat)\b.*\b(naka)?tampon\b/, /\b(naka)?tampon\b.*\b(lagnat|nilalagnat)\b/,
     ],
   },
   {
