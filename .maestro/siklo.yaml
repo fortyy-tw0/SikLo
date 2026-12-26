@@ -1,6 +1,6 @@
 # Uses the installed app the way a person would, on a real Android or iPhone
 # simulator: set up, start a period, log a symptom, ask questions, close and
-# reopen, then delete everything. The dates it enters are its own test entries.
+# reopen, lock it, back up, delete everything and restore it. The dates it enters are its own test entries.
 appId: ph.siklo.app
 ---
 - launchApp:
@@ -88,15 +88,113 @@ appId: ph.siklo.app
       - back
       - extendedWaitUntil: { notVisible: "When was the last day.*", timeout: 15000 }
       - assertVisible: "Day 2 of your period.*"
+# App lock: set a code, then it is asked for after closing, and a wrong one is refused
+- tapOn: "Profile"
+- scrollUntilVisible: { element: "App lock.*", direction: DOWN, centerElement: true }
+- tapOn: "App lock.*"
+- extendedWaitUntil: { visible: "Choose a code", timeout: 15000 }
+- tapOn: "4"
+- tapOn: "9"
+- tapOn: "3"
+- tapOn: "8"
+- tapOn: "1"
+- tapOn: "7"
+- extendedWaitUntil: { visible: "Type it again", timeout: 15000 }
+- tapOn: "4"
+- tapOn: "9"
+- tapOn: "3"
+- tapOn: "8"
+- tapOn: "1"
+- tapOn: "7"
+- extendedWaitUntil: { visible: "Make a backup too.*", timeout: 15000 }
+- waitForAnimationToEnd
+- takeScreenshot: 16-lock-on
+# Backup: encrypted, then saved with the phone's own window
+- tapOn: "Back up now"
+- extendedWaitUntil: { visible: "Back up your records", timeout: 15000 }
+- waitForAnimationToEnd
+- tapOn: "Password"
+- inputText: "purplekettle7"
+- tapOn: "Same password again"
+- inputText: "purplekettle7"
+- takeScreenshot: 17-backup
+# The driver hides the iPhone keyboard by swiping, which closes the sheet, so send the form from the keyboard there
+- runFlow:
+    when: { platform: iOS }
+    commands:
+      - pressKey: Enter
+- runFlow:
+    when: { platform: Android }
+    commands:
+      - hideKeyboard
+      - waitForAnimationToEnd
+      - tapOn: "Choose where to save"
+- extendedWaitUntil: { visible: "(?i)save", timeout: 30000 }
+- waitForAnimationToEnd
+- takeScreenshot: 18-save-window
+- tapOn: "(?i)save"
+- extendedWaitUntil: { visible: "App lock.*", timeout: 30000 }
+- stopApp
+- launchApp
+- extendedWaitUntil: { visible: "Enter your SikLo code", timeout: 60000 }
+- assertNotVisible: "Day 2 of your period.*"
+- takeScreenshot: 19-locked
+- tapOn: "1"
+- tapOn: "1"
+- tapOn: "1"
+- tapOn: "1"
+- tapOn: "1"
+- tapOn: "1"
+- extendedWaitUntil: { visible: "That is not the code.*", timeout: 15000 }
+- tapOn: "4"
+- tapOn: "9"
+- tapOn: "3"
+- tapOn: "8"
+- tapOn: "1"
+- tapOn: "7"
+- extendedWaitUntil: { visible: "Day 2 of your period.*", timeout: 15000 }
 - tapOn: "Profile"
 - scrollUntilVisible: { element: "Delete my data.*", direction: DOWN, centerElement: true }
 - tapOn: "Delete my data.*"
 - extendedWaitUntil: { visible: "Delete everything.*", timeout: 15000 }
-- takeScreenshot: 16-delete
+- takeScreenshot: 20-delete
 - tapOn: { text: "Delete my data", index: 0 }
 - extendedWaitUntil: { visible: "Know your cycle.*", timeout: 15000 }
 # Deleted from both places it is kept, so it does not come back
 - stopApp
 - launchApp
 - extendedWaitUntil: { visible: "Know your cycle.*", timeout: 60000 }
-- takeScreenshot: 17-deleted
+- takeScreenshot: 21-deleted
+# On an empty app, the backup brings the record back
+- tapOn: "Restore a backup"
+- runFlow:
+    when: { platform: iOS }
+    commands:
+      - tapOn: { text: "Choose Files?", optional: true }
+- waitForAnimationToEnd
+- takeScreenshot: 22-choose-file
+- extendedWaitUntil: { visible: "siklo-.*", timeout: 30000 }
+- tapOn: "siklo-.*"
+- runFlow:
+    when: { platform: iOS }
+    commands:
+      - tapOn: { text: "Open", optional: true }
+- extendedWaitUntil: { visible: "Open your backup", timeout: 30000 }
+- waitForAnimationToEnd
+- tapOn: "Password"
+- inputText: "purplekettle7"
+- runFlow:
+    when: { platform: iOS }
+    commands:
+      - pressKey: Enter
+- runFlow:
+    when: { platform: Android }
+    commands:
+      - hideKeyboard
+      - tapOn: "Open"
+- extendedWaitUntil: { visible: "Restore this backup.*", timeout: 30000 }
+- waitForAnimationToEnd
+- takeScreenshot: 23-restore
+- tapOn: "Restore"
+- extendedWaitUntil: { visible: "Day 2 of your period.*", timeout: 15000 }
+- takeScreenshot: 24-restored

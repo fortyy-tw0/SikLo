@@ -289,7 +289,7 @@ test('the assistant never edits records, and says how to', () => {
 });
 
 test('no claim of encryption, and predictions are told apart from records', () => {
-  assert.match(ask('is my data encrypted?').text, /does not add its own encryption/);
+  assert.match(ask('is my data encrypted?').text, /does not add its own encryption to the records on this device/);
   assert.match(ask('what is the difference between predicted and recorded periods?').text, /only an estimate/);
 });
 

@@ -173,9 +173,17 @@ mode and on an iPhone simulator (`.github/workflows/simulators.yml`, steps in
   permission, so Android itself blocks it. The website only allows its own files
   and the model download.
 - Records are **not encrypted by SikLo**. Anyone who can unlock the device and
-  open the app can read them. There is no app lock yet.
-- There is no export or restore. Losing the device loses the records. Android
-  leaves them out of cloud backups; an iPhone backup includes them.
+  open the app can read them, unless the app lock is on.
+- The phone apps have an optional **app lock**: a six-number code, with fingerprint
+  or face if wanted. It asks on opening and after a minute away, and makes people
+  wait after five wrong codes. It keeps people out of the app; it does not encrypt
+  what is stored. A forgotten code cannot be recovered, only erased with the records.
+- The phone apps can save an **encrypted backup file** where the person chooses, and
+  restore it with its password (AES-256-GCM, key from PBKDF2-SHA-256 with 600,000
+  rounds). SikLo uploads nothing and cannot recover a lost password. The website has
+  neither the lock nor the backup.
+- Without a backup file, losing the device loses the records. Android leaves them
+  out of cloud backups; an iPhone backup includes them.
 - The library has 99 topics and **none has been medically reviewed yet**. That
   should happen before the app is offered to the public.
 
