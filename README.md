@@ -141,7 +141,7 @@ npm install
 npm run dev            # http://localhost:8000
 npm run build          # production build into dist/
 npm run typecheck      # strict TypeScript
-npm test               # 175 checks: prediction, calendar, insights, safety, assistant, patterns
+npm test               # 177 checks: prediction, calendar, insights, safety, assistant, patterns
 npm run knowledge      # rebuild the health library (Python 3 + SQLite)
 npm run knowledge:test # 65 checks on the library and the topic rules
 ```

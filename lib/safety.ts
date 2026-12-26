@@ -3,8 +3,8 @@
  *
  * Ported from siklo-backend/app/companion/safety.py on the `backend` branch:
  * keyword rules in English, Filipino and Taglish, biased toward escalating,
- * because a false alarm is acceptable and a miss is not. A native speaker
- * should review these lists before launch.
+ * because a false alarm is acceptable and a miss is not. The project owner
+ * reviewed the Filipino phrases on 27 December 2026 (Manila time).
  *
  * Hotlines verified against a Department of Health report published in
  * January 2026. Re-check them periodically; a dead crisis line is worse than
@@ -28,6 +28,9 @@ const THING_TO_LOSE = 'ang|yung|ung|iyong|itong|ito|to|mga|sakit|pain|cramps?|pu
 
 const BLEEDING_FIL = 'pagdurugo|pagdudugo|dinudugo|dinugo|nagdurugo|nagdudugo|dugo|bleeding';
 
+/** Follows "sobrang sakit" when the only thing hurting is the head. */
+const HEADACHE_ONLY = '( po)? ng ulo\\b(?!( ko)?( po)? (at|saka|pati|tapos)\\b)';
+
 /**
  * Questions about a symptom in general ("what counts as severe bleeding?") are
  * education, not a report of something happening now.
@@ -48,13 +51,19 @@ const RULES: { kind: SafetyKind; patterns: RegExp[] }[] = [
       // "I want to disappear", but not "I want the cramps to go away" ("gusto ko nang mawala ang sakit")
       new RegExp(`\\bgusto(ng)?( (ko|kong|q))?${PARTICLES} mawala\\b(?!${PARTICLES} (${THING_TO_LOSE})\\b)`),
       /\b(saktan|sasaktan|sinasaktan|sinaktan) (ko )?(na )?((ang|yung) )?sarili\b/, /\b\w*laslas(in|an)?\b/,
-      /\bwala na(ng)? saysay\b/, /\bsana mamatay na\b/, /\bmamatay na lang\b/,
+      /\bwala na(ng)? saysay\b/, /\bsana mamatay na\b/,
+      // "I could die of embarrassment / heat / laughing" is a figure of speech
+      /\bmamatay na lang\b(?!( (ako|po|yata)){0,2} sa (hiya|init|tawa|kilig)\b)/,
+      /\b(tapusin|tatapusin|wakasan|wawakasan) (ko )?(na )?(lang )?((ang|yung) )?buhay ko\b/,
     ],
   },
   {
     kind: 'assault',
     patterns: [
-      /\braped?\b/, /\bsexual(ly)? (assault|abuse)/, /\bforced (me|myself on me|himself on me)\b/, /\bpinilit (niya )?ako\b/,
+      /\braped?\b/, /\bsexual(ly)? (assault|abuse)/, /\bforced (me|myself on me|himself on me)\b/,
+      // Being made to eat, study or do chores is everyday family talk; anything else after "pinilit ako" is not assumed harmless
+      /\bpinilit ((niya|nya|nila) )?ako(ng)?\b(?!( (ng|ni) \w+( (ko|namin|natin))?)?( (na|nang|ng|lang|po))* (kumain|mag ?aral|magluto|maglinis)\b)/,
+      /\b(ni(re)?|na)rape\b/, /\bhini(hi)?po( \w+){0,3} ako\b/,
       /\bforced (to have|into( having)?) sex\b/, /\bmade me have sex\b/, /\bmolest(ed|ing|s)?\b/,
       /\bgina(ga)?hasa\b/, /\bhina(ha)?lay\b/, /\bpinagsa(sa)?mantalahan\b/, /\bmino(mo)?lestiya\b/, /\bhini(hi)?puan\b/,
     ],
@@ -75,14 +84,16 @@ const RULES: { kind: SafetyKind; patterns: RegExp[] }[] = [
       /\b(i'?m|i am|i'?ve been|i have been|still) bleeding (\w+ )?heavily\b/,
       /\b(trouble|difficulty|struggling)( to| with)? breath(e|ing)\b/,
       /\b(nahimatay|hinimatay|hihimatayin|mahihimatay|hinihimatay)\b/, /\bnaw(aw)?alan( \w+){0,2} (ng|nang) malay\b/,
-      /\bsobrang (sakit|dugo)\b/, /\bnapakasakit\b/, /\bgrabe(ng)?( (ang|yung|po|talaga)){0,2} (sakit|dugo|pagdurugo)\b/,
-      /\b(hindi|di) (ako )?makahinga\b/, /\b(hirap|mahirap|nahihirapan|nahihirapang)( (na|po|ako|akong|ko|kong)){0,3} huminga\b/,
-      // "Dibdib" is both chest and breast, so sore "dibdib" alone stays with the breast topic. Tightness is the chest.
-      /\b(naninikip|paninikip|sumisikip)( \w+){0,2} dibdib\b/,
+      /\bsobrang dugo\b/, /\bgrabe(ng)?( (ang|yung|po|talaga)){0,2} (dugo|pagdurugo)\b/,
+      // A bad headache gets the headache topic, which says when it is urgent. Headache "and" something else still counts.
+      new RegExp(`\\b(sobrang sakit|napakasakit|grabe(ng)?( (ang|yung|po|talaga)){0,2} sakit)\\b(?!${HEADACHE_ONLY})`),
+      /\b(hindi|di)( (na|po|ako|talaga)){0,3} makahinga\b/, /\b(hirap|mahirap|nahihirapan|nahihirapang)( (na|po|ako|akong|ko|kong)){0,3} huminga\b/,
+      // "Dibdib" can also mean breast, but "masakit ang dibdib ko" is how people say chest pain
+      /\b(naninikip|paninikip|sumisikip|masakit|sumasakit|sakit)( \w+){0,2} dibdib\b/, /\bdibdib( \w+){0,2} (masakit|sumasakit|naninikip|sumisikip)\b/,
       new RegExp(`\\b(hindi|di|ayaw)( \\w+){0,2} (tumitigil|tumigil|humihinto|huminto)( \\w+){0,2} (${BLEEDING_FIL})\\b`),
       new RegExp(`\\b(${BLEEDING_FIL})( \\w+){0,3} (hindi|di|ayaw)( \\w+){0,2} (tumitigil|tumigil|humihinto|huminto)\\b`),
-      new RegExp(`\\bbuntis (po )?ako\\b.*\\b(${BLEEDING_FIL}|masakit|sumasakit)\\b`),
-      new RegExp(`\\b(${BLEEDING_FIL}|masakit|sumasakit)\\b.*\\bbuntis (po )?ako\\b`),
+      new RegExp(`\\bbuntis (po )?ako\\b.*\\b(${BLEEDING_FIL}|(ma|suma|napaka)?sakit)\\b`),
+      new RegExp(`\\b(${BLEEDING_FIL}|(ma|suma|napaka)?sakit)\\b.*\\bbuntis (po )?ako\\b`),
       /\b(lagnat|nilalagnat)\b.*\b(naka)?tampon\b/, /\b(naka)?tampon\b.*\b(lagnat|nilalagnat)\b/,
     ],
   },

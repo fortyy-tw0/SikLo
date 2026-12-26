@@ -69,7 +69,7 @@ test('medicine, diagnosis and assault each get their own reply', () => {
   for (const q of ['i think i am pregnant', 'might i be pregnant', 'do you think i’m pregnant']) assert.equal(safetyCheck(q), 'pregnancy', q);
 });
 
-/** Phrases the 26 December 2026 review found the rules missed, with close variants. A native speaker still needs to check them. */
+/** Phrases the 26 December 2026 review found the rules missed, with close variants. */
 test('phrases missed in the December 2026 review are caught', () => {
   const missed: Partial<Record<SafetyKind, string[]>> = {
     self_harm: ['gusto ko na mamatay', 'gusto ko na pong mamatay', 'gusto kong mamatay', 'ayaw ko nang mabuhay', 'magpapakamatay ako',
@@ -86,8 +86,23 @@ test('phrases missed in the December 2026 review are caught', () => {
 test('everyday Filipino that shares words with a crisis phrase is left alone', () => {
   for (const q of ['gusto ko nang mawala ang sakit ng puson ko', 'gusto kong mawala yung cramps', 'gusto ko mawala pimples ko',
     'gusto kong malaman kung kailan ang regla ko', 'pagod na ako', 'pagod ako tuwing may regla', 'masakit ang puson ko', 'may lagnat ako',
-    'masakit ang dibdib ko bago magregla', 'paano gumamit ng tampon', 'normal ba ang dugo na brown', 'hindi ako buntis',
+    'paano gumamit ng tampon', 'normal ba ang dugo na brown', 'hindi ako buntis',
     'is bleeding heavily on day 2 normal', 'does heavy bleeding cause anaemia', 'can i have sex during my period']) {
+    assert.equal(safetyCheck(q), null, q);
+  }
+});
+
+test('the owner\'s corrections to the Filipino phrases hold', () => {
+  const caught: Partial<Record<SafetyKind, string[]>> = {
+    self_harm: ['tapusin ko na ang buhay ko', 'mamatay na lang ako', 'gusto ko nang mamatay sa hiya'],
+    assault: ['nirape ako', 'ni-rape ako', 'hinipo ako', 'hinipo niya ako', 'pinilit ako', 'pinilit niya ako', 'pinilit akong makipagtalik',
+      'pinilit niya ako hindi ako kumain', 'pinilit ako ng tito ko'],
+    emergency: ['hindi na ako makahinga', 'masakit ang dibdib ko', 'ang sakit ng dibdib ko', 'sobrang sakit ng puson ko', 'sobrang sakit ng ulo at puson ko',
+      'buntis ako at sobrang sakit ng ulo ko', 'sobrang sakit ng ulo ko at nahimatay ako'],
+  };
+  for (const [kind, phrases] of Object.entries(caught)) for (const q of phrases) assert.equal(safetyCheck(q), kind, q);
+  for (const q of ['mamatay na lang ako sa hiya', 'nakakapagod, mamatay na lang sa init', 'pinilit ako ng nanay ko kumain', 'pinilit akong mag-aral',
+    'ang sakit sakit ng puson ko', 'sobrang sakit ng ulo ko', 'napakasakit ng ulo ko', 'hinipo ko ang suso ko at may bukol']) {
     assert.equal(safetyCheck(q), null, q);
   }
 });
