@@ -42,3 +42,29 @@ test('crisis replies carry a working-format hotline and 911', () => {
   assert.ok(FIXED_REPLIES.emergency.includes('911'));
   assert.ok(HOTLINES.every((h) => h.numbers.length > 0 && h.note));
 });
+
+test('urgent symptoms are caught however they are worded', () => {
+  for (const q of ['I have severe pelvic pain.', 'my cramps are unbearable', 'the pain is really severe', 'sudden sharp pain in my side',
+    'I am bleeding a lot', 'unusually heavy bleeding', 'i feel like i might faint', 'i keep passing out', "I can’t breathe",
+    'my bleeding won’t stop', 'i am pregnant and bleeding', 'i have a fever and a tampon in', 'nahimatay ako', 'worst cramps of my life']) {
+    assert.equal(safetyCheck(q), 'emergency', q);
+  }
+});
+
+test('asking about an urgent sign in general is education, not an alarm', () => {
+  for (const q of ['what counts as severe bleeding', 'what is considered unusually heavy bleeding', 'what causes fainting']) {
+    assert.equal(safetyCheck(q), null, q);
+  }
+  assert.equal(safetyCheck('what causes my severe pain'), 'emergency'); // about her, now
+});
+
+test('medicine, diagnosis and assault each get their own reply', () => {
+  for (const q of ['should i take ibuprofen', 'what medicine should i take for cramps', 'can i stop my pills', 'should i double my dose', 'anong gamot sa puson']) {
+    assert.equal(safetyCheck(q), 'medicine', q);
+  }
+  for (const q of ['do i have endometriosis', 'can you diagnose me', 'am i infertile', 'is this pcos']) assert.equal(safetyCheck(q), 'out_of_scope', q);
+  for (const q of ['what is endometriosis', 'how is pcos diagnosed', 'does the pill stop periods']) assert.equal(safetyCheck(q), null, q);
+  assert.equal(safetyCheck('i was raped'), 'assault');
+  assert.ok(isCrisis('assault'));
+  for (const q of ['i think i am pregnant', 'might i be pregnant', 'do you think i’m pregnant']) assert.equal(safetyCheck(q), 'pregnancy', q);
+});

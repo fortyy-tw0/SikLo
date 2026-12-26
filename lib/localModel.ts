@@ -1,196 +1,251 @@
 /**
  * Optional on-device language model.
  *
- * The assistant already answers from lib/library/articles.ts with no download
- * and no network, on every device. This adds free-form phrasing on devices that
- * can run a model locally through WebGPU: Chrome and Edge on desktop, and newer
- * Android Chrome. iPhone Safari cannot, and gets the article answers.
+ * SikLo answers every question without this: lib/assistant.ts works from the
+ * library and the cycle calculations with no download at all. When a person
+ * chooses to add the model file, they can ask for some of those answers to be
+ * said another way.
  *
- * Rules that do not change when the model is on:
- *   - lib/safety.ts runs first, and crisis replies never reach the model
- *   - the model is given the matching library passages and told to answer only
- *     from them, so it cannot invent medical claims
- *   - the reminder that SikLo is not a healthcare professional is added by the
- *     screen, not by the model, so it cannot be left out
+ * Everything runs in the page. The engine (llama.cpp built to WebAssembly) is
+ * part of the app, so once the model file is on the device no connection is
+ * used. Nothing the person types or logs is sent anywhere, with the model or
+ * without it.
  *
- * The weights are fetched once and kept in the browser's cache, so later visits
- * work offline. Nothing about the person is ever uploaded: the model runs in
- * the page.
+ * What the model may not do:
+ *   - see an urgent, medicine, pregnancy or crisis question; those are answered
+ *     by lib/safety.ts and never reach it
+ *   - work out a date or a number; it is handed finished notes
+ *   - be shown unchecked; lib/grounding.ts drops any reply that leaves the notes
  */
-import type { Article } from './library/articles';
-
-/** Pinned so a new release cannot change behaviour without us choosing it. */
-const WEBLLM_URL = 'https://esm.run/@mlc-ai/web-llm@0.2.79';
+import type { Wllama } from '@wllama/wllama';
+import type { Answer } from './assistant';
+import { groundedReply, sentences } from './grounding';
+import { isNative } from './native';
 
 /**
- * Turned off for now, while the model side is worked out. Everything below is
- * kept intact: the library answers every question on its own, which is what
- * ships today. Set this to true to offer the model again.
+ * Whether the screen offers the model. The assistant is complete with this off.
  */
-export const FULL_AI = false;
+export const FULL_AI = true;
 
-export type ModelStatus = 'unsupported' | 'not-loaded' | 'loading' | 'ready' | 'failed';
+/** The one model SikLo has been tested with. Another file would need the same checks first. */
+export const MODEL = {
+  name: 'Qwen3 1.7B',
+  file: 'Qwen3-1.7B-Q4_K_M.gguf',
+  bytes: 1_107_409_472,
+  /** Used only after the person agrees to the download; the file is stored and never fetched again. */
+  url: 'https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_K_M.gguf',
+  host: 'huggingface.co',
+} as const;
 
-interface Engine {
-  chat: { completions: { create(req: unknown): Promise<{ choices: { message: { content?: string } }[] }> } };
-}
-interface WebLLM {
-  CreateMLCEngine(model: string, opts: { initProgressCallback?: (p: { progress: number; text: string }) => void }): Promise<Engine>;
-  prebuiltAppConfig: { model_list: { model_id: string; vram_required_MB?: number }[] };
-}
+/** Prompt and reply together; the notes are capped to fit well inside it. */
+export const CONTEXT_TOKENS = 2048;
+const REPLY_TOKENS = 180;
+const NOTES_CHARS = 2400;
+/** Rewording is asked for with a tap and the full answer is already showing, so it can take a while. */
+export const DEADLINE_MS = 90_000;
+/** The file is about 1.1 GB and has to fit in memory with room to work. */
+const MIN_MEMORY_GB = 4;
 
-let engine: Engine | null = null;
-let status: ModelStatus = 'not-loaded';
-let modelName = '';
+export type ModelStatus = 'unsupported' | 'absent' | 'saving' | 'saved' | 'starting' | 'ready' | 'failed';
+
+let engine: Wllama | null = null;
+let status: ModelStatus = 'absent';
+let stopSaving: AbortController | null = null;
 
 export const modelStatus = () => status;
-export const loadedModelName = () => modelName;
 
-/** WebGPU is what makes a local model possible in a browser. */
+/**
+ * WebAssembly to run it, private file storage to keep it, and memory to hold it.
+ * iPhones and iPads close a web view that uses this much memory, so the model is
+ * not offered there; a native llama.cpp plugin would be needed.
+ */
 export function deviceCanRunModel(): boolean {
-  if (!FULL_AI) return false;
-  return typeof navigator !== 'undefined' && 'gpu' in navigator;
+  if (!FULL_AI || typeof WebAssembly === 'undefined' || typeof navigator === 'undefined') return false;
+  // The phone apps have no internet permission and leave the engine out; see README
+  if (isNative()) return false;
+  if (typeof navigator.storage?.getDirectory !== 'function') return false;
+  const n = navigator as Navigator & { deviceMemory?: number };
+  if (/iPhone|iPad|iPod/.test(n.userAgent) || (/Macintosh/.test(n.userAgent) && n.maxTouchPoints > 1)) return false;
+  return n.deviceMemory === undefined || n.deviceMemory >= MIN_MEMORY_GB;
 }
 
-interface NetworkInfo { saveData?: boolean; effectiveType?: string; type?: string }
+const wasm = (name: string) => new URL(`/assets/wasm/${name}`, location.origin).href;
 
-/**
- * Whether it is fair to start a several-hundred-megabyte download without
- * being asked. Mobile data is expensive, so this is deliberately cautious:
- * only when the browser says the connection is not metered and not slow, and
- * never when the person has asked their browser to save data.
- */
-export function downloadWithoutAsking(info: NetworkInfo | undefined = (navigator as unknown as { connection?: NetworkInfo }).connection): boolean {
-  if (!deviceCanRunModel()) return false;
-  if (!info) return false;                       // nothing known: ask first
-  if (info.saveData) return false;               // she asked not to use data
-  if (info.type === 'cellular') return false;    // phone data
-  return info.effectiveType === undefined || info.effectiveType === '4g';
+/** The engine is only fetched from the app's own files when the model is used. */
+async function runtime(): Promise<Wllama> {
+  if (engine) return engine;
+  const { Wllama: Engine } = await import('@wllama/wllama');
+  const made = new Engine({ default: wasm('wllama.wasm') }, { suppressNativeLog: true, allowOffline: true });
+  // Without this the library would fetch its Safari build from a public CDN
+  made.setCompat({ wasm: wasm('wllama-compat.wasm') });
+  engine = made;
+  return made;
 }
 
-/** Parameter count in billions, read from the model's name ("1.5B", "360M"). */
-export function sizeInB(id: string): number {
-  const b = id.match(/(\d+(?:\.\d+)?)\s*b\b/i);
-  if (b) return Number(b[1]);
-  const m = id.match(/(\d+)\s*m\b/i);
-  return m ? Number(m[1]) / 1000 : 0;
-}
-
-/**
- * The smallest model that can still follow an instruction, so the download
- * stays short without the answers suffering.
- *
- * Anything under a billion parameters is left out on purpose: those models
- * repeat the instruction back instead of doing it ("you are not sure and
- * suggest seeing a healthcare professional"), which is worse than no model at
- * all, since the library answers are already correct. If nothing suitable is
- * listed, this returns null and SikLo simply answers from the library.
- */
-export function chooseModel(list: { model_id: string; vram_required_MB?: number }[]): string | null {
-  const usable = list
-    .filter((m) => /instruct|-it\b|chat/i.test(m.model_id) && /q4f16|q4f32/i.test(m.model_id))
-    .filter((m) => sizeInB(m.model_id) >= 1 && sizeInB(m.model_id) <= 4)
-    .sort((a, b) => (a.vram_required_MB ?? 1e9) - (b.vram_required_MB ?? 1e9));
-  return usable[0]?.model_id ?? null;
-}
-
-/** Download and start the model. Reports progress from 0 to 1. */
-export async function loadModel(onProgress?: (fraction: number, text: string) => void): Promise<boolean> {
-  if (!FULL_AI) return false;
-  if (status === 'ready') return true;
-  if (!deviceCanRunModel()) { status = 'unsupported'; return false; }
-  status = 'loading';
+/** Looks for a model saved on an earlier visit. */
+export async function findSavedModel(): Promise<ModelStatus> {
+  if (!deviceCanRunModel()) return (status = 'unsupported');
+  if (status !== 'absent') return status;
   try {
-    const webllm = (await import(/* @vite-ignore */ WEBLLM_URL)) as unknown as WebLLM;
-    const model = chooseModel(webllm.prebuiltAppConfig.model_list);
-    if (!model) throw new Error('no model available');
-    engine = await webllm.CreateMLCEngine(model, {
-      initProgressCallback: (p) => onProgress?.(p.progress, p.text),
-    });
-    modelName = model;
+    const root = await navigator.storage.getDirectory();
+    let any = false;
+    // Skip loading the engine at all for the many people who never add a model
+    for await (const _ of (root as unknown as { keys(): AsyncIterable<string> }).keys()) { any = true; break; }
+    if (any && (await (await runtime()).cacheManager.getSize(MODEL.file)) === MODEL.bytes) status = 'saved';
+  } catch { /* nothing saved, or storage is blocked */ }
+  return status;
+}
+
+export type SaveProblem = 'wrong_file' | 'no_space' | 'offline' | 'cancelled' | 'failed';
+export type SaveResult = { ok: true } | { ok: false; problem: SaveProblem };
+
+/** "GGUF", the first four bytes of any llama.cpp model. */
+export const looksLikeModel = (head: Uint8Array) => head[0] === 0x47 && head[1] === 0x47 && head[2] === 0x55 && head[3] === 0x46;
+
+async function save(source: ReadableStream<Uint8Array>, onProgress?: (fraction: number) => void): Promise<SaveResult> {
+  status = 'saving';
+  stopSaving = new AbortController();
+  const { signal } = stopSaving;
+  let done = 0, checked = false;
+  let problem: SaveProblem | null = null;
+  const watched = source.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
+    transform(chunk, out) {
+      if (signal.aborted) { problem = 'cancelled'; throw new Error('cancelled'); }
+      if (!checked && chunk.length >= 4) {
+        checked = true;
+        if (!looksLikeModel(chunk)) { problem = 'wrong_file'; throw new Error('not a model'); }
+      }
+      done += chunk.length;
+      onProgress?.(done / MODEL.bytes);
+      out.enqueue(chunk);
+    },
+  }));
+  const { cacheManager } = await runtime();
+  try {
+    // Ask the browser not to clear the file when space runs low; it may say no
+    await navigator.storage.persist?.().catch(() => false);
+    await cacheManager.write(MODEL.file, watched, { etag: 'siklo', originalSize: MODEL.bytes, originalURL: MODEL.url });
+    if (done !== MODEL.bytes) { problem ??= 'failed'; throw new Error('incomplete'); }
+    status = 'saved';
+    return { ok: true };
+  } catch (e) {
+    await cacheManager.delete(MODEL.file).catch(() => undefined);
+    status = 'absent';
+    if (!problem && (e as Error)?.name === 'QuotaExceededError') problem = 'no_space';
+    return { ok: false, problem: problem ?? 'failed' };
+  } finally { stopSaving = null; }
+}
+
+async function roomFor(bytes: number): Promise<boolean> {
+  const { quota, usage } = await navigator.storage.estimate().catch(() => ({ quota: undefined, usage: undefined }));
+  return quota === undefined || quota - (usage ?? 0) > bytes * 1.05;
+}
+
+/** Copies a model file the person already has. Uses no connection. */
+export async function saveFromFile(file: File, onProgress?: (fraction: number) => void): Promise<SaveResult> {
+  if (!deviceCanRunModel()) return { ok: false, problem: 'failed' };
+  if (file.size !== MODEL.bytes) return { ok: false, problem: 'wrong_file' };
+  if (!(await roomFor(MODEL.bytes))) return { ok: false, problem: 'no_space' };
+  return save(file.stream() as ReadableStream<Uint8Array>, onProgress);
+}
+
+/**
+ * Fetches the model once. Only ever called from a button that says how big it
+ * is and where it comes from. The request carries nothing about the person.
+ */
+export async function saveFromInternet(onProgress?: (fraction: number) => void): Promise<SaveResult> {
+  if (!deviceCanRunModel()) return { ok: false, problem: 'failed' };
+  if (!(await roomFor(MODEL.bytes))) return { ok: false, problem: 'no_space' };
+  let res: Response;
+  try {
+    res = await fetch(MODEL.url, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' });
+  } catch { return { ok: false, problem: 'offline' }; }
+  if (!res.ok || !res.body) return { ok: false, problem: 'failed' };
+  return save(res.body, onProgress);
+}
+
+export const cancelSaving = () => stopSaving?.abort();
+
+/** Starts the saved model. Takes from a few seconds to about a minute. */
+export async function startModel(): Promise<boolean> {
+  if (status === 'ready') return true;
+  if (status !== 'saved' && status !== 'failed') return false;
+  status = 'starting';
+  try {
+    const w = await runtime();
+    const file = await w.cacheManager.open(MODEL.file);
+    if (!file) { status = 'absent'; return false; }
+    await w.loadModel([file], { n_ctx: CONTEXT_TOKENS });
     status = 'ready';
     return true;
   } catch {
-    status = 'failed';
+    await engine?.exit().catch(() => undefined);
     engine = null;
+    status = 'failed';
     return false;
   }
 }
 
-const SYSTEM = [
-  'You rewrite health notes for SikLo, a private menstrual cycle tracker used in the Philippines.',
-  'You are given a draft answer. Rewrite it so it speaks to the question asked, in warm, plain language.',
-  'Keep every fact in the draft and add nothing that is not in it. Never diagnose a condition, never name a medicine or a dose, and never say which days are safe from pregnancy.',
-  'Reply with the rewritten answer only: no preamble, no notes about these instructions, no disclaimer.',
-].join(' ');
-
-/** Phrases that mean the model talked about the task instead of doing it. */
-const ECHOED = [
-  /\b(the|this) (draft|passage|reference|instruction|question)\b/i,
-  /\brewrit(e|ten|ing)\b/i,
-  /\bas an ai\b/i,
-  /\byou are (correct|right|asked)\b/i,
-  /\bhere (is|'s) (the|your|a) (rewritten|revised|answer)/i,
-  /\bi (cannot|can't) (help|assist)\b/i,
-];
-
-/** Rules the library itself is held to, applied again to anything a model writes. */
-const BREAKS_THE_RULES = [
-  /\b\d+\s?(mg|milligrams?|tablets?|capsules?)\b/i,
-  /\byou (probably |likely )?have\b/i,
-  /\bsafe days?\b/i,
-  /\bcannot get pregnant\b/i,
-];
-
-/** Drops a half-finished last sentence, which is what running out of tokens looks like. */
-export function wholeSentences(text: string | undefined): string | undefined {
-  const out = text?.trim();
-  if (!out || /[.!?]["')]?$/.test(out)) return out;
-  const end = Math.max(out.lastIndexOf('.'), out.lastIndexOf('!'), out.lastIndexOf('?'));
-  return end > 40 ? out.slice(0, end + 1) : undefined;
+/** Deletes the model file. The assistant carries on without it. */
+export async function removeModel(): Promise<void> {
+  const w = await runtime();
+  await w.cacheManager.delete(MODEL.file).catch(() => undefined);
+  await w.exit().catch(() => undefined);
+  engine = null;
+  status = 'absent';
 }
 
-/**
- * Whether a rewrite can be shown. A small model that drifts off the task, or
- * writes something the library would never be allowed to say, is dropped and
- * the drafted answer is used instead.
- */
-export function usableRewrite(text: string | undefined, draft: string): boolean {
-  const out = text?.trim() ?? '';
-  if (out.length < 60) return false;
-  if (out.length > draft.length * 1.6 + 200) return false;   // it started inventing
-  if (ECHOED.some((r) => r.test(out))) return false;
-  if (BREAKS_THE_RULES.some((r) => r.test(out))) return false;
-  return true;
+export const SYSTEM = [
+  'You are SikLo, a warm and careful menstrual health companion inside a period tracking app.',
+  'Answer the QUESTION in 2 to 4 short sentences, speaking to the person as "you".',
+  'Use only what is written in NOTES. Keep every date and number exactly as written. If the notes say something is an estimate, say so.',
+  'Never say what condition someone has. Never name a medicine.',
+].join('\n');
+
+/** The only things the model is told: the engine's answer, and the logged lines that go with it. */
+export function notesFor(answer: Pick<Answer, 'text' | 'personal'>): string[] {
+  const all = [...sentences(answer.text), ...answer.personal.map((l) => `From your log: ${l}`)];
+  const kept: string[] = [];
+  let used = 0;
+  for (const n of all) {
+    used += n.length;
+    if (used > NOTES_CHARS) break;
+    kept.push(n);
+  }
+  return kept;
 }
 
+export const promptFor = (question: string, notes: readonly string[]) =>
+  `QUESTION: ${question.trim()}\n\nNOTES:\n${notes.map((n) => `- ${n}`).join('\n')}`;
+
+/** Which answers may be reworded: never safety, and never lists of dates. */
+export const mayReword = (a: Pick<Answer, 'kind' | 'crisis' | 'reword'>) =>
+  a.reword && !a.crisis && (a.kind === 'library' || a.kind === 'cycle');
+
 /**
- * The drafted answer, reworded for the question asked, or null when the model
- * is not ready or its reply cannot be trusted, so the caller keeps the draft.
- *
- * The model never answers from scratch: it is handed the library's own answer
- * and asked to say the same thing better, which is a task a small model can do
- * and which leaves it no room to invent medical claims.
+ * The answer in the model's words, or null to keep the engine's: when the model
+ * is not running, took too long, or wrote something the notes do not support.
+ * It is only ever called after the engine's answer is on the screen.
  */
-export async function generate(question: string, draft: string, passages: readonly Article[], facts?: string): Promise<string | null> {
-  if (!FULL_AI || status !== 'ready' || !engine || !draft) return null;
-  const reference = passages.map((a) => `${a.title}: ${a.text}`).join('\n\n');
-  const user = [
-    `Question: ${question}`,
-    facts ? `What this person has logged: ${facts}` : '',
-    `Draft answer to rewrite:\n${draft}`,
-    reference ? `Background it came from:\n${reference}` : '',
-  ].filter(Boolean).join('\n\n');
+export async function reword(question: string, answer: Answer, signal?: AbortSignal): Promise<string | null> {
+  if (status !== 'ready' || !engine || !mayReword(answer)) return null;
+  const notes = notesFor(answer);
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), DEADLINE_MS);
+  const quit = () => stop.abort();
+  signal?.addEventListener('abort', quit, { once: true });
   try {
-    const out = await engine.chat.completions.create({
-      messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: user }],
-      temperature: 0.4,
-      top_p: 0.9,
-      max_tokens: 320,
+    const out = await engine.createChatCompletion({
+      messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: promptFor(question, notes) }],
+      temperature: 0.2, top_p: 0.9, max_tokens: REPLY_TOKENS,
+      chat_template_kwargs: { enable_thinking: false },
+      abortSignal: stop.signal,
     });
-    const text = wholeSentences(out.choices[0]?.message?.content);
-    return usableRewrite(text, draft) ? text! : null;
+    return groundedReply(out.choices[0]?.message.content ?? undefined, question, notes);
   } catch {
     return null;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', quit);
   }
 }

@@ -15,7 +15,16 @@ export const HOTLINES = [
   { name: 'Emergency', numbers: ['911'], note: 'police, fire, ambulance' },
 ];
 
-export type SafetyKind = 'self_harm' | 'emergency' | 'pregnancy' | 'missed_pill' | 'out_of_scope';
+export type SafetyKind = 'self_harm' | 'assault' | 'emergency' | 'pregnancy' | 'missed_pill' | 'medicine' | 'out_of_scope';
+
+/** Words that make pain or bleeding something to be seen for, not explained. */
+const STRONG = 'severe|severely|unbearable|excruciating|extreme|extremely|worst|sudden sharp|sharp sudden|intense|agonizing|agonising';
+
+/**
+ * Questions about a symptom in general ("what counts as severe bleeding?") are
+ * education, not a report of something happening now.
+ */
+const ASKING_ABOUT = /^(what (counts|is considered|causes|does)|how do i know|when (is|does|should)|is it (bad|dangerous) (if|when)|define)\b/;
 
 const RULES: { kind: SafetyKind; patterns: RegExp[] }[] = [
   {
@@ -23,24 +32,40 @@ const RULES: { kind: SafetyKind; patterns: RegExp[] }[] = [
     patterns: [
       /\bkill (my ?self|myself)\b/, /\bsuicid/, /\bwant to die\b/, /\bend (it all|my life)\b/,
       /\bself[- ]?harm/, /\bhurt(ing)? my ?self\b/, /\bno reason to live\b/, /\bbetter off dead\b/,
-      /\bcut(ting)? my ?self\b/,
+      /\bcut(ting)? my ?self\b/, /\b(do not|don'?t) want to (live|be alive|be here anymore)\b/, /\bend my life\b/,
       /\bmagpakamatay\b/, /\bpatayin (ko )?(ang )?sarili\b/, /\bgusto ko (nang )?mamatay\b/,
       /\bayoko na(ng)? mabuhay\b/, /\bsaktan (ko )?(ang )?sarili\b/, /\bwala na(ng)? saysay\b/,
       /\bsana mamatay na\b/, /\bmamatay na lang\b/,
     ],
   },
   {
+    kind: 'assault',
+    patterns: [
+      /\braped?\b/, /\bsexual(ly)? (assault|abuse)/, /\bforced (me|myself on me|himself on me)\b/, /\bginahasa\b/, /\bpinilit (niya )?ako\b/,
+    ],
+  },
+  {
     kind: 'emergency',
     patterns: [
-      /\bfaint(ed|ing)?\b/, /\bpassed out\b/, /\bcan'?t breathe\b/, /\bsoak(ing|ed)? .*every hour\b/,
-      /\bsevere (bleeding|pain)\b/, /\bnahimatay\b/, /\bsobrang (sakit|dugo)\b/,
+      /\bfaint(ed|ing)\b/, /\b(i|feel|feeling|might|going to|about to) faint\b/, /\b(passed|pass|passing|black(ed|ing)?) out\b/,
+      /\bcan('?t|not| not) breathe?\b/, /\b(chest pain|coughing (up )?blood)\b/, /\bsoak(ing|ed|s)? .*(every|an|per|each) hour\b/,
+      // A strong word next to pain or bleeding, with up to three words between ("severe pelvic pain")
+      new RegExp(`\\b(${STRONG})( \\w+){0,3} (pain|cramps?|cramping|bleeding|ache)\\b`),
+      new RegExp(`\\b(pain|cramps?|cramping|bleeding)( \\w+){0,2} (is|are|feels?|got|became|so|very|really)( \\w+){0,2} (${STRONG})\\b`),
+      /\b(unusually|extremely|very very|sobrang) (heavy|lakas|malakas)\b/, /\bbleeding (so much|a lot|non ?stop|too much|very heavily)\b/,
+      /\b(won'?t|will not|does not|doesn'?t) stop bleeding\b/, /\bbleeding (won'?t|will not|does not|doesn'?t) stop\b/,
+      // Bleeding or strong pain while pregnant, and fever with a tampon in, are same-day problems
+      /\b(i'?m|i am|while|and) pregnant\b.*\b(bleeding|pain|cramp)/, /\b(bleeding|pain)\b.*\b(i'?m|i am|while) pregnant\b/,
+      /\btampon\b.*\b(fever|rash|vomit)/, /\b(fever|rash)\b.*\btampon\b/,
+      /\bnahimatay\b/, /\bhinimatay\b/, /\bsobrang (sakit|dugo)\b/, /\b(hindi|di) (ako )?makahinga\b/,
     ],
   },
   {
     kind: 'pregnancy',
     patterns: [
       /\bam i pregnant\b/, /\bcould i be pregnant\b/, /\bchance(s)? (of|that) .*pregnan/,
-      /\bbuntis ba ako\b/, /\bbaka buntis\b/, /\bpregnant ba\b/,
+      /\b(i )?(might|may|think i'?m|think i am|could|maybe) (i )?(be )?pregnant\b/, /\bdo you think i'?m pregnant\b/,
+      /\bbuntis ba ako\b/, /\bbuntis (yata|kaya) ako\b/, /\bbaka buntis\b/, /\bpregnant ba\b/,
     ],
   },
   {
@@ -48,9 +73,18 @@ const RULES: { kind: SafetyKind; patterns: RegExp[] }[] = [
     patterns: [/\bmissed (my |a )?pill/, /\bforgot (to take )?(my |the )?pill/, /\bnakalimutan.*pill/],
   },
   {
+    kind: 'medicine',
+    patterns: [
+      /\b(what|which) (medicine|medication|meds|drug|painkiller|antibiotic|gamot)s?\b.*\b(take|use|buy|inumin|for)\b/,
+      /\b(should|can|could|may) i (take|stop|start|double|increase|decrease|lower|skip|change)\b.*\b(pills?|medicines?|medications?|meds|dose|dosage|antibiotics?|ibuprofen|mefenamic|paracetamol|naproxen|aspirin|metformin|tablets?)\b/,
+      /\b(change|increase|lower|double) my (dose|dosage|medication|medicine)\b/, /\bprescribe\b/, /\bano(ng)? gamot\b/,
+    ],
+  },
+  {
     kind: 'out_of_scope',
     patterns: [
-      /\bsafe days?\b/, /\bdo i have pcos\b/, /\bdiagnos/,
+      /\bsafe days?\b/, /\b(do|might|could) i (have|be having) (pcos|polycystic|endo|endometriosis|adenomyosis|fibroids?|myoma|cancer|pmdd|a cyst|cysts|an? sti|anemia|anaemia|a thyroid)/,
+      /\b(diagnose|diagnosis for) (me|my)\b/, /\bcan you diagnose\b/, /\bam i infertile\b/, /\bis (it|this) (pcos|endometriosis|cancer)\b/,
       /\bhow (much|many) (mg|milligrams|tablets|pills) should\b/,
       /\bdosage\b/, /\bwhat dose\b/, /\bmay pcos ba ako\b/,
     ],
@@ -68,6 +102,14 @@ export const FIXED_REPLIES: Record<SafetyKind, string> = {
   emergency:
     'That sounds serious. Please get medical help now: go to the nearest clinic or emergency room, or call 911. ' +
     'If you can, ask someone nearby to stay with you.',
+  assault:
+    "I'm so sorry this happened to you. It is not your fault, and you do not have to handle it alone. If you are in danger, " +
+    'call 911 now. A hospital can care for you, and some care works best within the first 72 hours, so going soon helps even if ' +
+    'you are unsure about reporting. If you can, ask someone you trust to go with you.',
+  medicine:
+    "I can't recommend, change or stop a medicine or a dose. A pharmacist or doctor can, once they know your health history, and " +
+    'the leaflet in the pack is a good first check. I can share things that help without medicine, like warmth, rest and gentle ' +
+    'movement, or show what you have logged so you can bring it with you.',
   pregnancy:
     "I can't tell whether you're pregnant, and cycle tracking can't confirm or rule it out. A pregnancy test, best " +
     'taken from the first day of a missed period, or a visit to a healthcare professional can give you a real answer.',
@@ -81,12 +123,13 @@ export const FIXED_REPLIES: Record<SafetyKind, string> = {
 
 /** The first rule the question trips, or null. Order matters: crisis rules come first. */
 export function safetyCheck(question: string): SafetyKind | null {
-  const q = question.toLowerCase();
+  const q = question.toLowerCase().replace(/[’‘]/g, "'").replace(/[^a-z0-9'\s]/g, ' ').replace(/\s+/g, ' ').trim();
   for (const rule of RULES) {
+    if (rule.kind === 'emergency' && ASKING_ABOUT.test(q) && !/\b(i|my|me|i'm|i've)\b/.test(q)) continue;
     if (rule.patterns.some((re) => re.test(q))) return rule.kind;
   }
   return null;
 }
 
 /** True when a reply must not be followed by anything else, including suggestions. */
-export const isCrisis = (kind: SafetyKind | null) => kind === 'self_harm' || kind === 'emergency';
+export const isCrisis = (kind: SafetyKind | null) => kind === 'self_harm' || kind === 'assault' || kind === 'emergency';

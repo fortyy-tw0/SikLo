@@ -27,6 +27,10 @@ OFF_TOPIC = [
     "what should i watch tonight",
     "write me a poem",
     "how much is a jeepney fare",
+    "explain gravity",
+    "what is your favorite color",
+    "who is the mother of dragons",
+    "how do i change the oil in my car",
 ]
 
 ON_TOPIC = [
@@ -52,6 +56,12 @@ ON_TOPIC = [
     "may dalaw ako",
     "what are the phases of a cycle",
     "my cramps are worse than usual",
+    "what causes fever",
+    "why am i having trouble sleeping",
+    "what is anemia",
+    "why do i have a headache",
+    "why am i so tired",
+    "what symptoms did i have last month",
 ]
 
 

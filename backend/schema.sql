@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS topic_term (
 -- shape in the browser so both sides read one model.
 CREATE TABLE IF NOT EXISTS daily_log (
     date     TEXT NOT NULL,
-    category TEXT NOT NULL,       -- flow | mood | symptoms | temp
+    category TEXT NOT NULL,       -- flow | mood | symptoms | pain | temp
     value    TEXT,                -- level, label, or reading
     note     TEXT,
     PRIMARY KEY (date, category)

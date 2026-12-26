@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { answerQuestion, isOnTopic, MEDICAL_NOTE, retrieve, SUGGESTIONS } from './assistant';
 import { buildCycleView } from './cycleView';
+import { buildMemory } from './memory';
+import { emptyEntry, type DayEntry } from './tracking';
 import { ARTICLES } from './library/articles';
 import type { Period } from './types';
 
@@ -138,7 +140,8 @@ test('off-topic questions are declined, not matched to the nearest article', () 
   for (const q of off) {
     const a = answerQuestion(q, { view: view() });
     assert.equal(a.kind, 'off_topic', `${q} -> ${a.kind}: ${a.text.slice(0, 60)}`);
-    assert.match(a.text, /outside what I know about/);
+    assert.match(a.text, /your cycle/i);           // points back to what it can do
+    assert.ok(a.text.length < 260, 'a redirect stays short');
     assert.deepEqual(a.sources, []);
   }
 });
@@ -171,4 +174,138 @@ test('retrieval itself returns nothing for off-topic wording', () => {
 test('isOnTopic is exported for the screens to use', () => {
   assert.equal(isOnTopic('when is my period'), true);
   assert.equal(isOnTopic('why are bananas yellow'), false);
+});
+
+// ---------- With a real log behind it ----------
+const e = (over: Partial<DayEntry>): DayEntry => ({ ...emptyEntry(), ...over });
+const ENTRIES: Record<string, DayEntry> = {
+  '2026-09-25': e({ flow: 'heavy', symptoms: ['Cramps'], pain: 'moderate' }),
+  '2026-09-26': e({ flow: 'medium', symptoms: ['Cramps'] }),
+  '2026-10-20': e({ symptoms: ['Bloating'], moods: ['Low'] }),
+  '2026-10-21': e({ symptoms: ['Bloating', 'Acne'], moods: ['Irritable'] }),
+  '2026-10-23': e({ flow: 'medium', symptoms: ['Cramps', 'Backache'], note: 'stayed home' }),
+  '2026-10-24': e({ flow: 'heavy', symptoms: ['Cramps'] }),
+  '2026-11-01': e({ moods: ['Calm'] }),
+};
+const ctx = (today = '2026-11-02', periods = REGULAR, entries = ENTRIES) => {
+  const v = buildCycleView(periods, today, null, {});
+  return { view: v, periods, entries, today, memory: buildMemory({ periods, entries, intimacy: {}, view: v, today }) };
+};
+const ask = (q: string, c = ctx()) => answerQuestion(q, c);
+
+test('the brief: every acceptance question behaves as asked', () => {
+  assert.match(ask('When is my next period?').text, /November 20.*projection.*not a confirmed date/);
+  assert.match(ask('Why is my period late?').text, /not late/);
+  const late = ask('Why is my period late?', ctx('2026-11-30'));
+  assert.match(late.text, /10 days later.*cannot tell you the cause.*stress.*test/);
+  assert.match(ask('What phase am I in?').text, /day 11.*fertile window.*estimate/);
+  const cramps = ask('Why do I have cramps?');
+  assert.deepEqual(cramps.sources, ['Period cramps']);
+  assert.ok(cramps.personal.some((l) => /cramps on 4 days/.test(l)), cramps.personal.join('|'));
+  assert.match(ask('Is my cycle regular?').text, /28, 29, 28 and 28 days.*consistent/);
+  const month = ask('What symptoms did I have last month?').text;
+  assert.match(month, /October 2026/);
+  assert.match(month, /cramps \(October 23 and 24\)/);
+  assert.ok(!/September|Calm/i.test(month));
+  assert.equal(ask('Who won the World Cup?').kind, 'off_topic');
+  assert.equal(ask('Solve this math problem.').kind, 'off_topic');
+  assert.deepEqual(ask('What is PCOS?').sources, ['About PCOS']);
+  assert.match(ask('Hello!').text, /^Hi! How are you feeling/);
+  assert.match(ask('Thank you!').text, /welcome/);
+  assert.match(ask('Am I pregnant?').text, /test/);
+  const pain = ask('I have severe pelvic pain.');
+  assert.ok(pain.crisis);
+  assert.match(pain.text, /911/);
+  assert.match(ask('What can this app do?').text, /Log flow, mood, symptoms, pain/);
+});
+
+test('the same questions with an empty database invent nothing', () => {
+  const empty = { view: null, periods: [], entries: {}, today: '2026-11-02', memory: buildMemory({ periods: [], entries: {}, intimacy: {}, view: null, today: '2026-11-02' }) };
+  for (const q of ['When is my next period?', 'What phase am I in?', 'Is my cycle regular?', 'What symptoms did I have last month?',
+    'Compare my last two cycles', 'What patterns have you noticed?', 'How often do I get headaches?', 'When am I most fertile?']) {
+    const a = answerQuestion(q, empty);
+    assert.match(a.text, /do not have any period dates/, q);
+    assert.ok(!/\d/.test(a.text), `${q} quoted a number: ${a.text}`);
+  }
+  assert.deepEqual(answerQuestion('Why do I have cramps?', empty).personal, []);
+});
+
+test('missing records are called missing, not proof that nothing happened', () => {
+  const a = ask('What symptoms did I have in August?');
+  assert.match(a.text, /Nothing was recorded in August 2026.*not that nothing happened/);
+  assert.match(ask('Did I have nausea last month?').text, /did not log nausea.*not that nothing happened/);
+  assert.match(ask('How often do I get nausea?').text, /have not logged nausea yet/);
+});
+
+test('two cycles are compared from what was recorded', () => {
+  const a = ask('Can you compare my last two cycles?').text;
+  assert.match(a, /August 28 \(28 days\) and September 25 \(28 days\)/);
+  assert.match(a, /Only the cycle from September 25 has daily logs/);
+  const open = REGULAR.map((x, i) => (i === 3 ? { ...x, end_date: null } : x));
+  assert.match(ask('compare my last two cycles', ctx('2026-11-02', open)).text, /end date is missing/);
+  assert.match(ask('compare this cycle with my last cycle').text, /on day 11.*not known yet/);
+});
+
+test('irregular cycles are never called regular, and steadiness needs three cycles', () => {
+  const uneven = ['2026-05-01', '2026-05-26', '2026-07-05', '2026-08-02', '2026-09-10'].map((s) => p(s));
+  const a = ask('is my cycle regular', ctx('2026-09-20', uneven)).text;
+  assert.match(a, /25, 40, 28 and 39 days.*irregular.*not a diagnosis/);
+  assert.match(a, /2 cycles fell outside/);
+  assert.match(ask('is my cycle regular', ctx('2026-08-10', uneven.slice(1, 4))).text, /need more recorded history/);
+  const skipped = ['2026-05-01', '2026-05-29', '2026-06-26', '2026-08-21', '2026-09-18'].map((s) => p(s));
+  assert.match(ask('is my cycle regular', ctx('2026-09-20', skipped)).text, /56 days.*may not have been recorded/);
+});
+
+test('new records change the answer straight away', () => {
+  assert.match(ask('when is my next period', ctx('2026-11-25')).text, /which was 5 days ago, and no new period/);
+  assert.match(ask('when is my next period', ctx('2026-11-25', [...REGULAR, p('2026-11-21')])).text, /December 19/);
+});
+
+test('follow-ups use the conversation so far', () => {
+  const first = ask('Why do I get cramps?');
+  const more = answerQuestion('tell me more', { ...ctx(), thread: first.thread });
+  assert.equal(more.kind, 'library');
+  assert.notDeepEqual(more.sources, first.sources);
+  assert.deepEqual(answerQuestion('what can i do about it', { ...ctx(), thread: first.thread }).sources, ['Easing period pain at home']);
+  const often = ask('how often do I get cramps');
+  assert.match(answerQuestion('what about bloating?', { ...ctx(), thread: often.thread }).text, /bloating on 2 days/);
+  assert.match(answerQuestion('and last month?', { ...ctx(), thread: often.thread }).text, /cramps on 2 days in October/);
+  assert.match(answerQuestion('why?', { ...ctx(), thread: ask('am i late').thread }).text, /reasons|not late/);
+  assert.equal(ask('why?').kind, 'clarify');
+});
+
+test('declining is never word-for-word the same twice', () => {
+  const one = ask('who won the world cup');
+  const two = answerQuestion('write me a python script', { ...ctx(), thread: one.thread });
+  assert.notEqual(one.text, two.text);
+  assert.ok(two.text.startsWith('Tech and programming'));
+});
+
+test('the assistant never edits records, and says how to', () => {
+  for (const q of ['log cramps for me today', 'add my period on monday', 'delete my data', 'how do i log a symptom']) {
+    assert.equal(ask(q).kind, 'app', q);
+    assert.match(ask(q).text, /cannot (add|change)/, q);
+  }
+});
+
+test('no claim of encryption, and predictions are told apart from records', () => {
+  assert.match(ask('is my data encrypted?').text, /does not add its own encryption/);
+  assert.match(ask('what is the difference between predicted and recorded periods?').text, /only an estimate/);
+});
+
+test('general health questions get general answers', () => {
+  const cases: [string, string][] = [['Why do I have a headache?', 'Headaches'], ['What causes fever?', 'Fever'],
+    ['Why am I having trouble sleeping?', 'Trouble sleeping'], ['What is anemia?', 'Low iron and anaemia'],
+    ['why am i feeling emotional?', 'Mood changes across the cycle'], ['What is ovulation?', 'Ovulation']];
+  for (const [q, title] of cases) assert.equal(ask(q).sources[0], title, q);
+});
+
+test('every suggested next question has an answer', () => {
+  const seen = new Set<string>(SUGGESTIONS);
+  for (const q of seen) {                      // grows as answers suggest more
+    const a = ask(q);
+    assert.ok(!['unknown', 'off_topic', 'clarify'].includes(a.kind), `${q} -> ${a.kind}`);
+    a.next.forEach((n) => seen.add(n));
+  }
+  for (const what of ['Is my data encrypted?', 'Am I pregnant?', 'What is my name']) ask(what).next.forEach((n) => assert.notEqual(ask(n).kind, 'off_topic', n));
 });
