@@ -22,6 +22,7 @@ import {
   completeCycles, cycleRecords, cycleSummary, rangeIn, regularity, summariseRange, symptomHistory,
   type AskedRange, type CycleRecord, type RangeSummary, type Tally,
 } from './history';
+import { directTopic, inLibraryWords } from './everydayWords';
 import { classify, isOnTopic, stem, subjectIn, wordsOf, type AppHelp, type Intent, type OffTopic, type Personal, type Social, type Subject } from './intents';
 import { ARTICLES, REVIEWED_COUNT, SOURCE_NOTE, type Article } from './library/articles';
 import { relevantPatterns, WINDOW_WORDS, type Memory } from './memory';
@@ -87,9 +88,11 @@ export interface Answer {
 // ---------- Retrieval ----------
 const STOP = new Set(['the', 'a', 'an', 'is', 'are', 'am', 'do', 'does', 'did', 'i', 'my', 'me', 'you', 'it', 'to',
   'of', 'in', 'on', 'for', 'and', 'or', 'be', 'can', 'what', 'why', 'how', 'when', 'where', 'should', 'would', 'if',
-  'this', 'that', 'have', 'has', 'get', 'got', 'so', 'but', 'about', 'with', 'was', 'were', 'having', 'been', 'im', 've', 'm',
+  'affect', 'affects', 'this', 'that', 'have', 'has', 'get', 'got', 'so', 'but', 'about', 'with', 'was', 'were', 'having', 'been', 'im', 've', 'm',
   'feel', 'feeling', 'experience', 'cause', 'causes', 'normal', 'make', 'makes', 'worse', 'better', 'mean', 'tell', 'explain', 'ba', 'ang', 'ng', 'sa',
-  'before', 'after', 'during', 'around', 'ako', 'ko', 'na', 'po', 'yung', 'mga', 'bakit', 'ano', 'kailan', 'paano']);
+  'before', 'after', 'during', 'around', 'only', 'just', 'now', 'used', 'use', 'days', 'day', 'week', 'month', 'every', 'time', 'times', 'right',
+  'sometimes', 'always', 'bit', 'lot', 'much', 'many', 'long', 'while', 'keep', 'ok', 'okay', 'bad', 'know', 'think', 'really', 'very', 'since', 'still',
+  'araw', 'buwan', 'lang', 'pag', 'kapag', 'tuwing', 'kung', 'may', 'meron', 'pwede', 'ilang', 'bago', 'pa', 'ito', 'akong', 'kong', 'wala', 'walang', 'dami', 'normal', 'ako', 'ko', 'na', 'po', 'yung', 'mga', 'bakit', 'ano', 'kailan', 'paano']);
 
 interface Indexed { article: Article; keys: Set<string>; title: Set<string>; body: Set<string>; phrases: string[] }
 const INDEX: readonly Indexed[] = ARTICLES.map((article) => ({
@@ -104,14 +107,21 @@ const RARITY = new Map<string, number>();
 for (const { keys, title } of INDEX) for (const w of new Set([...keys, ...title])) RARITY.set(w, (RARITY.get(w) ?? 0) + 1);
 const rarity = (w: string) => 1 / Math.sqrt(RARITY.get(w) ?? 1);
 
+/** Words so general here that matching only them says nothing about what was asked. */
+const WEAK = new Set(['period', 'cycle', 'regla', 'mens', 'menstrual', 'menstruation', 'monthly', 'sex']);
+
 interface Scored { article: Article; score: number }
 
 /** Library topics closest to the question, best first. */
 export function retrieve(question: string, limit = 3): Scored[] {
   if (!isOnTopic(question)) return [];
-  const asked = [...new Set(wordsOf(question).filter((w) => !STOP.has(w)).map(stem))];
+  const words = wordsOf(inLibraryWords(question));
+  const all = [...new Set(words.filter((w) => !STOP.has(w)).map(stem))];
+  // "Period" is in nearly every question, so it only counts when nothing else was said
+  const specific = all.filter((w) => !WEAK.has(w));
+  const asked = specific.length ? specific : all;
   if (!asked.length) return [];
-  const said = ` ${wordsOf(question).join(' ')} `;
+  const said = ` ${words.join(' ')} `;
   const scored = INDEX.map(({ article, keys, title, body, phrases }) => {
     let score = 0;
     let matched = 0;
@@ -128,17 +138,17 @@ export function retrieve(question: string, limit = 3): Scored[] {
   return scored.filter((s) => s.score >= 2.6).sort((a, b) => b.score - a.score).slice(0, limit);
 }
 
-/** Words so general here that matching only them says nothing about what was asked. */
-const WEAK = new Set(['period', 'cycle', 'regla', 'mens', 'menstrual', 'menstruation', 'monthly']);
-
 /** The one topic to answer with, or undefined when the match is only on "period". */
 function bestTopic(question: string): Article | undefined {
+  const direct = directTopic(question);
+  if (direct) return ARTICLES.find((a) => a.id === direct);
   const top = retrieve(question)[0]?.article;
   if (!top) return undefined;
-  const specific = wordsOf(question).filter((w) => !STOP.has(w)).map(stem).filter((w) => !WEAK.has(w));
+  const specific = wordsOf(inLibraryWords(question)).filter((w) => !STOP.has(w)).map(stem).filter((w) => !WEAK.has(w));
   if (!specific.length) return top;
   const { keys, title, body } = INDEX.find((x) => x.article === top)!;
-  return specific.some((w) => keys.has(w) || title.has(w) || body.has(w)) ? top : undefined;
+  // One word in passing is how a question about period length once got the topic on thermometers
+  return specific.some((w) => keys.has(w) || title.has(w)) || specific.filter((w) => body.has(w)).length > 1 ? top : undefined;
 }
 
 // ---------- Wording helpers ----------
@@ -624,7 +634,8 @@ export function answerQuestion(question: string, ctx: AnswerContext = {}): Answe
   if (!isOnTopic(asked)) {
     return make({ kind: 'off_topic', text: declineText(null, before.declined), thread: { ...before, declined: before.declined + 1 } });
   }
-  const long = /\b(period|bleed\w*|mens|regla)\b.*?\b(\d+) days?\b/i.exec(asked);
+  const long = directTopic(asked) ? null : /\b(period|bleed\w*|mens|regla|dinudugo)\b.*?\b(\d+) (?:days?|araw)\b/i.exec(asked)
+    ?? /(\b)(\d+) (?:days?|araw)\b.*?\b(?:period|bleed\w*|mens|regla|dinudugo)\b/i.exec(asked);
   const hit = long && Number(long[2]) > 7 ? ARTICLES.find((a) => a.id === 'heavy-bleeding') : bestTopic(asked);
   const nearest = NEAREST.find(([re]) => re.test(asked.toLowerCase()))?.[1];
   const article = hit ?? ARTICLES.find((a) => a.id === nearest);

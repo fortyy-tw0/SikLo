@@ -11,6 +11,7 @@
  *   follow_up  "why?", "tell me more": needs the previous answer
  *   health     everything else that is about a body: the library's job
  */
+import { directTopic, inLibraryWords } from './everydayWords';
 import { TOPIC_TERMS } from './library/articles';
 import { MOOD_OPTIONS, SYMPTOM_OPTIONS } from './tracking';
 
@@ -76,7 +77,7 @@ const AMBIGUOUS = new Set(['cup', 'cups', 'cycle', 'cycles', 'period', 'periods'
   'implant', 'injection', 'discharge', 'calendar', 'stress', 'sleep', 'fatigue', 'chart', 'temperature', 'iron', 'exercise', 'cold', 'fever']);
 
 const matchesTerm = (w: string) => TOPIC_TERMS.has(w) || TOPIC_TERMS.has(stem(w));
-const hasStrongTerm = (q: string) => wordsOf(q).some((w) => matchesTerm(w) && !AMBIGUOUS.has(w));
+const hasStrongTerm = (q: string) => wordsOf(inLibraryWords(q)).some((w) => matchesTerm(w) && !AMBIGUOUS.has(w));
 /** "my period", "a cycle", "on her period": the everyday sense is not meant. */
 const CLEARLY_MENSTRUAL = /\b(my|your|her|on|menstrual|missed|late|next|last|irregular|regular|heavy|first|a) (menstrual )?(period|periods|cycle|cycles|flow|regla|mens)\b/;
 
@@ -97,7 +98,7 @@ const OFF: [OffTopic, RegExp][] = [
  */
 export function isOnTopic(question: string): boolean {
   if (offTopic(question)) return false;
-  return wordsOf(question).some(matchesTerm) || CARE.test(wordsOf(question).join(' ')) || subjectIn(question) !== null || aboutTheBody(question);
+  return directTopic(question) !== null || wordsOf(inLibraryWords(question)).some(matchesTerm) || CARE.test(wordsOf(question).join(' ')) || subjectIn(question) !== null || aboutTheBody(question);
 }
 
 function offTopic(question: string): OffTopic | null {
@@ -148,13 +149,16 @@ const MINE = /\b(my|i|i'm|i've|me|mine|have i|did i|ko|ako)\b/;
 const PERSONAL: [Personal, RegExp][] = [
   ['compare', /\bcompare\b|\b(difference|different|change[ds]?)\b.*\b(last|previous|between|from)\b.*\bcycles?\b|\b(this|last) cycle (vs|versus|and|against|to|with)\b/],
   ['patterns', /\b(patterns?|trends?|insights?)\b.*\b(notice\w*|see|seen|found|find|have|my|log\w*|spot\w*|learn\w*)\b|\b(what|anything)\b.*\b(notice\w*|learn\w*|spot\w*)\b.*\b(about me|my|log\w*)\b|\bmy (patterns?|trends?|insights?)\b|\btell me about my (cycles?|periods?|logs?)\b|\b(summari[sz]e|overview of|summary of) my\b|\b(any|show me|what) (patterns?|trends?|insights?)\b/],
-  ['regular', /\b(is|are|was|were|has|have)\b.*\b(my|last|recent)\b.*\b(cycles?|periods?|mens|regla)\b.*\b(ir)?regular\b|\bam i (ir)?regular\b|\bhow regular\b|\bregular ba\b.*\b(ko|ako)\b|\bis my (cycle|period) (normal|consistent|okay|ok|healthy)\b/],
+  ['regular', /\b(ir)?regular ba\b.*\b(ko|ako)\b|\b(is|are|was|were|has|have)\b.*\b(my|last|recent)\b.*\b(cycles?|periods?|mens|regla)\b.*\b(ir)?regular\b|\bam i (ir)?regular\b|\bhow regular\b|\bregular ba\b.*\b(ko|ako)\b|\bis my (cycle|period) (normal|consistent|okay|ok|healthy)\b/],
   ['phase', /\b(what|which) (cycle )?(phase|stage)\b.*\b(am i|i'm|my|now|currently|today)\b|\b(my|current) (cycle )?phase\b|\bwhere am i in my cycle\b|\bwhat phase of my cycle\b/],
   ['why_late', /\b(why|bakit|what (could|would|might) (make|cause)|reasons?)\b.*\b(late|delay\w*|has ?n'?t (my |the )?(period |regla |mens )?(come|started|arrived)|did ?n'?t (my |the )?(period |regla |mens )?(come|start|arrive)|not (come|started|arrived)|missed)\b/],
   ['late', /\b(am i|is my (period|regla|mens)|my period is|i'm|i am) (\w+ )?(late|delayed|overdue)\b|\bhow late\b|\boverdue\b|\bna? ?delay(ed)?\b/],
+  // The same, in Filipino and Taglish: "delayed ako", "late na po ako", "hindi pa ako dinadatnan"
+  ['late', /\b(late|delayed)( (na|po|pa|yata|ata|talaga)){0,3} (ako|ko|regla|mens|period)\b|\b(hindi|di|wala)( (pa|po|rin|pa rin)){0,3} (ako|akong)( (pa|po|rin)){0,2} (dinadatnan|dinadalaw|nireregla|regla|mens|dalaw)\b|\b(buwan|weeks?|linggo)( (na|nang|po)){0,3} (ako|akong)( (pa|po|rin)){0,2} (hindi|di|walang) (dinadatnan|nireregla|regla|mens|dalaw)\b|\b(period|mens|regla) (has ?n'?t|has not) (come|started|arrived)\b/],
   ['last_period', /\b(last|latest|most recent|previous) (period|regla|mens)\b|\bwhen did my .*(start|begin|end)\b/],
-  ['cycle_day', /\b(what|which) (cycle )?day\b.*\b(cycle|am i|i'm)\b|\bcycle day\b|\bday am i on\b|\bilang araw na\b/],
-  ['fertile', /\b(when|am i|my)\b.*\b(fertile|fertility|ovulat\w*)\b|\bmost fertile\b/],
+  ['cycle_day', /\b(what|which) (cycle )?day\b.*\b(cycle|am i|i'm)\b|\bcycle day\b|\bday am i on\b|\bilang araw na (ako|ko|ng cycle|ang cycle)\b|\b(anong|pang ?ilang|ilang) (araw|day)( na| po){0,2}( ba)? (ako|ko)\b.*\bcycle\b/],
+  ['fertile', /\b(when|am i|my)\b.*\b(fertile|fertility|ovulat\w*)\b|\bmost fertile\b|\bkailan\b.*\b(fertile|mabuntis|ovulat\w*|nag ?o?ovulate)\b/],
+  ['next_period', /\bilang araw (na lang )?(pa |na )?(bago|hanggang)\b.*\b(susunod|regla|mens|dalaw|period|reglahin)\b/],
   ['next_period', /\bhow (many days|long|much longer|soon)\b.*\b(until|till|before|to)\b.*\b(period|regla|mens)\b/],
   ['cycle_length', /\b(how long|length|average)\b.*\b(my|are|is)\b.*\bcycles?\b|\bmy (average )?cycle length\b|\baverage cycle\b|\bmy cycles? (usually )?(last|run)\b/],
   ['period_length', /\bhow (long|many days)\b.*\b(my|do i)\b.*\b(periods?|bleed\w*|regla|mens)\b|\bmy periods? (usually )?last\b|\bhow (long|many days) (do|does|will|is) my period\b/],
@@ -186,9 +190,12 @@ export function classify(question: string): Intent {
   const follow = FOLLOW.find(([, re]) => re.test(q));
   if (follow) return { kind: 'follow_up', what: follow[0] };
 
+  // Some meanings belong to one topic whatever else is said, such as bleeding after sex
+  if (directTopic(question)) return { kind: 'health' };
+
   const app = APP.find(([, re]) => re.test(q));
   // "What did I log" is a question about records, not about the app
-  if (app && !/\bdid i\b/.test(q)) return { kind: 'app', what: app[0] };
+  if (app && !/\bdid i\b/.test(q) && !(app[0] === 'features' && aboutTheBody(q))) return { kind: 'app', what: app[0] };
 
   const subject = subjectIn(q) ?? undefined;
   const mine = MINE.test(q);
@@ -209,6 +216,9 @@ export function classify(question: string): Intent {
   if (/\b(what|which|show|list)\b.*\b(symptoms?|moods?|notes?)\b.*\b(have i|did i|do i|my|i('ve)?)\b/.test(q)) {
     return { kind: 'personal', what: subject ? 'symptom_history' : 'range', subject };
   }
+  // "I'm 13 and haven't got my period yet" is about a first period, not a late one
+  if (/\b(kakapanganak|kakaanak|bagong panganak|gave birth|giving birth)\b/.test(q)) return { kind: 'health' };
+  if (personal?.[0].includes('late') && /\b(1[0-7]|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen) (years old|yrs? old|and|na ako|taong gulang|yo)\b|\bfirst (ever )?period\b/.test(q)) return { kind: 'health' };
   if (personal) {
     const what = personal[0];
     // "What is ovulation?" and "How long do periods last?" are the library's
