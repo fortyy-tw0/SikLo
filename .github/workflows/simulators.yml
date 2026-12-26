@@ -63,6 +63,12 @@ jobs:
           profile: pixel_7
           disable-animations: true
           script: bash .github/scripts/android.sh
+      - name: Print the screenshots
+        if: always()
+        run: |
+          python3 -m venv /tmp/v && /tmp/v/bin/pip -q install pillow
+          test -f out/errors.txt && head -c 6000 out/errors.txt
+          /tmp/v/bin/python .github/scripts/sheet.py out
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: android, path: out/ }
@@ -90,6 +96,12 @@ jobs:
           unzip -q /tmp/m.zip -d "$HOME" && echo "$HOME/maestro/bin" >> "$GITHUB_PATH"
       - name: Use it on an iPhone simulator
         run: bash .github/scripts/iphone.sh
+      - name: Print the screenshots
+        if: always()
+        run: |
+          python3 -m venv /tmp/v && /tmp/v/bin/pip -q install pillow
+          test -f out/errors.txt && head -c 6000 out/errors.txt
+          /tmp/v/bin/python .github/scripts/sheet.py out
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: iphone, path: out/ }
