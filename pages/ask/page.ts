@@ -1,6 +1,7 @@
 // Ask SikLo: the on-device assistant. The answer engine (lib/assistant.ts) replies
 // at once from the person's own records and the health library. Where a model file
 // has been added, an answer can also be said another way (lib/localModel.ts).
+import { platform } from '@lib/native';
 import { answerQuestion, MEDICAL_NOTE, SOURCE_LABEL, SUGGESTIONS, type Answer, type Basis, type Thread } from '@lib/assistant';
 import { estimateUnsuitable } from '@lib/context';
 import { buildCycleView, type CycleView } from '@lib/cycleView';
