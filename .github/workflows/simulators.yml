@@ -3,7 +3,7 @@
 name: Simulators
 on:
   push:
-    branches: [main, 'claude/**']
+    branches: [main, 'claude/**', app-lock-and-backup]
     paths-ignore: ['**.md', 'backend/**']
   pull_request:
   workflow_dispatch:
