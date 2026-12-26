@@ -11,6 +11,8 @@ r,x=phones[0]; print(r.split(".")[-1],x["name"],file=sys.stderr); print(x["udid"
 cat out/device.txt
 xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
 xcrun simctl install "$ID" build/ios/Build/Products/Debug-iphonesimulator/App.app || exit 1
+# A new simulator is busy for a while after it says it has started, and can miss the first taps
+xcrun simctl launch "$ID" ph.siklo.app; sleep 30
 export MAESTRO_DRIVER_STARTUP_TIMEOUT=180000
 (cd out && maestro --device "$ID" test --debug-output debug "$ROOT/.maestro/siklo.yaml"); RESULT=$?
 xcrun simctl io "$ID" screenshot out/last-screen.png
