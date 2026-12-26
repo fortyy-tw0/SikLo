@@ -1,5 +1,5 @@
 # About PCOS
 
-keywords: pcos, polycystic, ovary, ovaries, syndrome, cyst, cysts, hormonal, excess hair, hirsutism, no period
+keywords: pcos, pmos, polycystic, ovary, ovaries, syndrome, cyst, cysts, hormonal, excess hair, hirsutism, no period
 
-PCOS (polycystic ovary syndrome) is a common hormonal condition. Signs can include irregular or missing periods, extra hair on the face or body, acne, and trouble managing weight. Only a healthcare professional can diagnose PCOS, usually with a history, exam, and sometimes blood tests or an ultrasound. If your periods are often irregular, bringing your period log to a check-up can help.
+PCOS (polycystic ovary syndrome) is a common hormonal condition. In 2026 it was renamed PMOS (polyendocrine metabolic ovarian syndrome), so you may see either name. Signs can include irregular or missing periods, extra hair on the face or body, acne, and trouble managing weight. Only a healthcare professional can diagnose PCOS, usually with a history, exam, and sometimes blood tests or an ultrasound. If your periods are often irregular, bringing your period log to a check-up can help.
