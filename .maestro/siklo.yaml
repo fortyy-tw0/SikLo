@@ -78,9 +78,9 @@ appId: ph.siklo.app
     when: { platform: Android }
     commands:
       - tapOn: "My period ended"
-      - extendedWaitUntil: { visible: "When did it end.*", timeout: 15000 }
+      - extendedWaitUntil: { visible: "When was the last day.*", timeout: 15000 }
       - back
-      - extendedWaitUntil: { notVisible: "When did it end.*", timeout: 15000 }
+      - extendedWaitUntil: { notVisible: "When was the last day.*", timeout: 15000 }
       - assertVisible: "Day 2 of your period.*"
 - tapOn: "Profile"
 - scrollUntilVisible: { element: "Delete my data.*", direction: DOWN, centerElement: true }

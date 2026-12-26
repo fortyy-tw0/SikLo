@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shown for the moment before the first screen is drawn. Same as --bg in lib/shared.css -->
+    <color name="screen">#110D18</color>
+</resources>

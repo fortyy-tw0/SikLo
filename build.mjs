@@ -58,12 +58,17 @@ const screens = walk('pages').filter((f) => basename(f) === 'page.html').sort().
 
 // Scope each screen's styles to it, then flatten the nesting for older browsers.
 // :where() adds no weight, so each rule keeps the same priority it had as a standalone page.
+/**
+ * Hover styles only where there is a pointer that hovers (lib/boot.ts sets the class).
+ * On a phone, whatever sits under the last touch would otherwise stay lit.
+ */
+const hoverOnly = (css) => css.replaceAll(':hover', ':where(.can-hover *):hover');
 for (const s of screens) {
   // Styles are wrapped in their screen, so a rule that starts at the page itself can never match
   if (/^\s*(html|body|:root)\b/m.test(s.css)) throw new Error(`pages/${s.name}: move rules starting with html, body or :root to lib/shared.css`);
 }
 const scoped = screens.map((s) => `:where([data-screen="${s.name}"]){\n${s.css}\n}`).join('\n');
-const screensCss = (await esbuild.transform(scoped, { loader: 'css', target: BROWSERS, minify: !serve })).code;
+const screensCss = (await esbuild.transform(hoverOnly(scoped), { loader: 'css', target: BROWSERS, minify: !serve })).code;
 
 const templates = screens
   .map((s) => `<template id="screen-${s.name}">\n${s.markup}\n</template>`)
@@ -92,7 +97,7 @@ if (!native) {
 }
 
 function writeAssets(names) {
-  const sharedCss = readFileSync('lib/shared.css');
+  const sharedCss = hoverOnly(readFileSync('lib/shared.css', 'utf8'));
   const files = {
     'shared.css': serve ? 'shared.css' : `shared-${hash(sharedCss)}.css`,
     'screens.css': serve ? 'screens.css' : `screens-${hash(screensCss)}.css`,
