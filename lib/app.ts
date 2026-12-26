@@ -14,7 +14,10 @@ import context from '../pages/setup/context/page';
 import cycle from '../pages/setup/cycle/page';
 import dates from '../pages/setup/dates/page';
 import name from '../pages/setup/name/page';
+import { isNative } from './native';
 import { register, start } from './router';
+import { load } from './store';
+import { applyTheme } from './theme';
 
 // Setup runs: name -> birthday -> cycle -> context -> dates -> Today
 register('index', index);
@@ -29,4 +32,20 @@ register('calendar', calendar);
 register('insights', insights);
 register('profile', profile);
 
-start();
+// Someone who has set up goes straight to Today
+async function open(): Promise<void> {
+  if (isNative()) {
+    const app = await import('./nativeApp');
+    // If the phone's copy cannot be read, the app still opens with what it has
+    await app.restore().catch(() => undefined);
+    applyTheme();
+    app.start();
+  }
+  start(load() ? 'home' : 'index');
+}
+void open();
+
+// Opens without a connection on later visits. The phone apps carry their files already.
+if ('serviceWorker' in navigator && !isNative()) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => undefined); });
+}

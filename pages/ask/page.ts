@@ -1,28 +1,36 @@
-// Ask SikLo: the on-device assistant. Answers from the health library and the
-// person's own log, with an optional language model for free-form phrasing.
-import { answerQuestion, MEDICAL_NOTE, retrieve, SUGGESTIONS, type Answer } from '@lib/assistant';
+// Ask SikLo: the on-device assistant. The answer engine (lib/assistant.ts) replies
+// at once from the person's own records and the health library. Where a model file
+// has been added, an answer can also be said another way (lib/localModel.ts).
+import { answerQuestion, MEDICAL_NOTE, SOURCE_LABEL, SUGGESTIONS, type Answer, type Basis, type Thread } from '@lib/assistant';
 import { estimateUnsuitable } from '@lib/context';
 import { buildCycleView, type CycleView } from '@lib/cycleView';
 import { byId, esc, todayIso } from '@lib/dom';
 import { ASSISTANT } from '@lib/features';
-import { deviceCanRunModel, downloadWithoutAsking, FULL_AI, generate, loadModel, modelStatus } from '@lib/localModel';
-import { buildMemory, memoryFacts, type Memory } from '@lib/memory';
+import { findSavedModel, mayReword, modelStatus, reword, startModel } from '@lib/localModel';
+import { buildMemory, type Memory } from '@lib/memory';
 import { redirect } from '@lib/router';
+import { HOTLINES } from '@lib/safety';
 import { load } from '@lib/store';
 import { mountTabbar } from '@lib/tabbar';
 import { toast } from '@lib/toast';
 import { loadTracking } from '@lib/tracking';
-import { canListen, canSpeak, createListener, matchWake, recognitionIsLocal, speak, stopSpeaking, type Listener } from '@lib/voice';
+import { canListenPrivately, createListener, speak, stopSpeaking, type Listener } from '@lib/voice';
 
-/**
- * The conversation is kept in memory only: it is gone when you leave this
- * screen, matching the backend's default chat retention of "off".
- */
+const BASIS: Record<Basis, string> = {
+  records: 'From your records',
+  estimate: 'Estimate',
+  library: 'General information',
+  app: 'About SikLo',
+};
+const AGAIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-.6 4M20 4v7h-7"/></svg>';
+
+/** The conversation is kept in memory only: it is gone when you leave this screen. */
 export default function mount(signal: AbortSignal): void {
   if (!ASSISTANT) { redirect('home'); return; }   // turned off in lib/features.ts
   mountTabbar(byId('tabbar'));
+  byId('promise').textContent = MEDICAL_NOTE;
 
-  const thread = byId('thread');
+  const list = byId('thread');
   const input = byId<HTMLTextAreaElement>('input');
   const sendBtn = byId<HTMLButtonElement>('sendBtn');
   const micBtn = byId<HTMLButtonElement>('micBtn');
@@ -31,123 +39,83 @@ export default function mount(signal: AbortSignal): void {
   const saved = load();
   const today = todayIso();
   const tracking = loadTracking();
+  const periods = saved?.periods ?? [];
   const view: CycleView | null = saved
-    ? buildCycleView(saved.periods, today, tracking.ovulation, { estimate: !estimateUnsuitable(saved.profile.life_stage) })
+    ? buildCycleView(periods, today, tracking.ovulation, { estimate: !estimateUnsuitable(saved.profile.life_stage) })
     : null;
-  /** Recomputed from her whole history every time this screen opens. */
   const memory: Memory | null = saved
-    ? buildMemory({ periods: saved.periods, entries: tracking.entries, intimacy: tracking.intimacy, view, today })
+    ? buildMemory({ periods, entries: tracking.entries, intimacy: tracking.intimacy, view, today })
     : null;
+  let thread: Thread | undefined;
+
+  const scroll = () => { list.scrollTop = list.scrollHeight; };
+  const add = (el: HTMLElement) => { list.append(el); scroll(); return el; };
+  const make = (className: string, html = '') => {
+    const el = document.createElement('div');
+    el.className = className;
+    el.innerHTML = html;
+    return el;
+  };
 
   // ---------- Conversation ----------
-  const scroll = () => { thread.scrollTop = thread.scrollHeight; };
-
   function addYou(text: string): void {
-    const el = document.createElement('div');
-    el.className = 'msg you';
+    const el = make('msg you');
     el.textContent = text;
-    thread.append(el);
-    scroll();
+    add(el);
   }
 
-  /** Everything that follows the answer itself: her own logs, sources, the note. */
-  const extras = (answer: Answer) =>
-    (answer.personal.length
-      ? `<span class="mine"><b>From your own logs</b>${answer.personal.map((line) => `<em>${esc(line)}</em>`).join('')}</span>`
-      : '')
-    + (answer.sources.length ? `<span class="src">From the SikLo health library: ${esc(answer.sources.join(' · '))}</span>` : '')
-    + (answer.showMedicalNote ? `<span class="note">${esc(MEDICAL_NOTE)}</span>` : '');
-
-  const stillMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  /** Set while an answer is being written out; shows the rest of it at once. */
-  let skip: (() => void) | null = null;
-  thread.addEventListener('click', () => skip?.(), { signal });
-
-  function addSikLo(answer: Answer, written = true): HTMLElement {
-    const el = document.createElement('div');
-    el.className = `msg siklo${answer.crisis ? ' crisis' : ''}`;
-    // Anything urgent appears at once; so does a reply for someone who asked
-    // their device for less motion.
-    if (!written || answer.crisis || stillMotion()) {
-      el.innerHTML = esc(answer.text).replace(/\n/g, '<br>') + extras(answer);
-      thread.append(el);
-      scroll();
-      return el;
-    }
-    // Otherwise it is written out, the way someone typing would.
-    el.innerHTML = '<span class="said typing" aria-hidden="true"></span><span class="read"></span><span class="rest" hidden></span>';
-    const said = el.querySelector<HTMLElement>('.said')!;
-    const rest = el.querySelector<HTMLElement>('.rest')!;
-    thread.append(el);
-    scroll();
-    type(said, answer.text, () => {
-      said.classList.remove('typing');
-      el.querySelector<HTMLElement>('.read')!.textContent = answer.text;  // for a screen reader, once
-      rest.innerHTML = extras(answer);
-      rest.hidden = false;
-      scroll();
+  const chips = (questions: readonly string[]) => {
+    const el = make('next', questions.map((q) => `<button type="button">${esc(q)}</button>`).join(''));
+    el.addEventListener('click', (e) => {
+      const b = (e.target as Element).closest('button');
+      if (b) void ask(b.textContent ?? '');
     });
     return el;
+  };
+
+  function addSikLo(answer: Answer, question = ''): void {
+    const labels = answer.crisis ? '' : answer.basis.map((b) => `<span class="${b}">${BASIS[b]}</span>`).join('');
+    const el = make(`msg siklo${answer.crisis ? ' crisis' : ''}`,
+      (labels ? `<div class="basis">${labels}</div>` : '')
+      + `<div class="said">${esc(answer.text)}</div>`
+      + (answer.crisis ? `<div class="call">${HOTLINES.filter((h) => answer.text.includes(h.numbers[0])).map((h) => `<a href="tel:${h.numbers[0].replace(/-/g, '')}">Call ${esc(h.numbers[0])}</a>`).join('')}</div>` : '')
+      + (answer.personal.length ? `<div class="mine"><b>From your own logs</b>${answer.personal.map((l) => `<p>${esc(l)}</p>`).join('')}</div>` : '')
+      + (answer.sources.length ? `<p class="src">${esc(answer.sources.join(' · '))}. ${esc(SOURCE_LABEL)}</p>` : ''));
+    if (question && mayReword(answer) && ['saved', 'ready', 'failed'].includes(modelStatus())) el.append(againButton(el, question, answer));
+    add(el);
+    if (answer.next.length && !answer.crisis) add(chips(answer.next));
   }
 
-  /**
-   * Writes the answer out a word at a time, at a steady pace, with a breath at
-   * the end of a sentence. Whole words rather than letters: nothing breaks
-   * mid-word, so it can be read as it arrives instead of racing past.
-   */
-  function type(into: HTMLElement, text: string, done: () => void): void {
-    const words = text.match(/\S+\s*/g) ?? [text];
-    const each = words.length > 110 ? 34 : 48;       // a long answer moves a little quicker
-    const atBottom = () => thread.scrollHeight - thread.scrollTop - thread.clientHeight < 60;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let i = 0;
-    const finish = () => {
-      clearTimeout(timer);
-      skip = null;
-      into.textContent = text;
-      done();
+  /** The full answer is already there; this offers it in other words. */
+  function againButton(el: HTMLElement, question: string, answer: Answer): HTMLElement {
+    const b = document.createElement('button');
+    b.className = 'again';
+    b.type = 'button';
+    b.innerHTML = `${AGAIN}<span>Say it another way</span>`;
+    b.addEventListener('click', async () => {
+      if (b.disabled) return;
+      b.disabled = true;
+      const say = (t: string) => { b.querySelector('span')!.textContent = t; };
+      say(modelStatus() === 'ready' ? 'Finding other words. This can take a minute.' : 'Starting the language model on this device');
+      const words = (await startModel()) ? (say('Finding other words. This can take a minute.'), await reword(question, answer, signal)) : null;
+      if (!el.isConnected) return;
+      if (!words) { say('Could not word it better, so the answer stays as it is'); return; }
+      const said = el.querySelector<HTMLElement>('.said')!;
+      const original = said.textContent!;
+      said.textContent = words;
+      b.disabled = false;
+      say('Show the original answer');
+      let showing = true;
+      const swap = (e: Event) => {
+        e.stopImmediatePropagation();
+        showing = !showing;
+        said.textContent = showing ? words : original;
+        say(showing ? 'Show the original answer' : 'Show the other wording');
+      };
+      b.addEventListener('click', swap, { capture: true });
       scroll();
-    };
-    skip = finish;                                   // a tap anywhere shows the rest at once
-    const tick = () => {
-      if (!into.isConnected) { skip = null; return; } // the screen was left, or the thread cleared
-      const keep = atBottom();
-      const word = words[i++];
-      into.textContent += word;
-      if (keep) scroll();
-      if (i >= words.length) { skip = null; done(); return; }
-      // Punctuation gets a pause, the way someone writing would stop for breath
-      const wait = /[.!?][")]?\s*$/.test(word) ? each + 220 : /[,;:]\s*$/.test(word) ? each + 90 : each;
-      timer = setTimeout(tick, wait);
-    };
-    timer = setTimeout(tick, each);
-  }
-
-  function addThinking(): HTMLElement {
-    const el = document.createElement('div');
-    el.className = 'thinking';
-    el.innerHTML = '<i></i><i></i><i></i>';
-    el.setAttribute('aria-label', 'Thinking');
-    thread.append(el);
-    scroll();
-    return el;
-  }
-
-  /** Her own numbers and learned patterns, for the model to work from. */
-  const facts = () => (memory ? memoryFacts(memory, view) : undefined);
-
-  /** The arrow flies off and the field settles, so sending a question is felt. */
-  const askRow = document.querySelector<HTMLElement>('.ask')!;
-  let flashTimer: ReturnType<typeof setTimeout> | undefined;
-  function flash(): void {
-    sendBtn.classList.remove('sent');
-    askRow.classList.remove('sent');
-    void sendBtn.offsetWidth;            // restart the animation on a second send
-    sendBtn.classList.add('sent');
-    askRow.classList.add('sent');
-    clearTimeout(flashTimer);
-    flashTimer = setTimeout(() => { sendBtn.classList.remove('sent'); askRow.classList.remove('sent'); }, 460);
+    });
+    return b;
   }
 
   let busy = false;
@@ -155,188 +123,101 @@ export default function mount(signal: AbortSignal): void {
     const text = question.trim();
     if (!text || busy) return;
     busy = true;
-    skip?.();                 // finish the answer before this one, rather than racing it
     stopSpeaking();
-    suggestions.hidden = true;
-    flash();
+    list.querySelectorAll('.next').forEach((n) => n.remove());   // suggestions belong to the last answer only
     addYou(text);
     input.value = '';
+    input.blur();            // closes the keyboard, so the whole answer can be read
     resize();
     refreshSend();
 
-    const base = answerQuestion(text, { view, memory, name: saved?.profile.name });
-    const dots = addThinking();
-    const started = Date.now();
-
-    // The model only ever rephrases a library answer, and never touches safety replies
-    let answer = base;
-    if (!base.crisis && base.kind === 'library' && modelStatus() === 'ready') {
-      const worded = await generate(text, base.text, retrieve(text, 3).map((s) => s.article), facts());
-      if (worded) answer = { ...base, text: worded };
+    const answer = answerQuestion(text, { view, memory, name: saved?.profile.name, periods, entries: tracking.entries, today, thread });
+    thread = answer.thread;
+    // The reply is ready at once; a short beat keeps it from flashing past. Anything urgent skips it.
+    if (!answer.crisis && answer.kind !== 'safety') {
+      const dots = add(make('thinking', '<i></i><i></i><i></i>'));
+      await new Promise((r) => setTimeout(r, 320));
+      dots.remove();
     }
-    // A library answer is ready at once; a beat of thinking makes the exchange
-    // readable rather than a flash. Anything urgent skips the wait.
-    const beat = 1200 - (Date.now() - started);
-    if (!base.crisis && beat > 0) await new Promise((r) => setTimeout(r, beat));
-    dots.remove();
-    addSikLo(answer);
-    if (spoken && canSpeak()) speak(answer.text);
+    addSikLo(answer, text);
+    // A long answer is read from its first line, with the question above it
+    const you = [...list.querySelectorAll<HTMLElement>('.msg.you')].at(-1)!;
+    list.scrollTop = Math.min(list.scrollHeight, you.offsetTop - list.offsetTop - 12);
+    if (spoken) speak(answer.text);
     busy = false;
   }
 
   // ---------- Typing ----------
   const resize = () => {
-    input.style.height = 'auto';
+    input.style.height = '44px';
     input.style.height = `${Math.min(120, input.scrollHeight)}px`;
   };
   const refreshSend = () => { sendBtn.disabled = !input.value.trim(); };
   input.addEventListener('input', () => { resize(); refreshSend(); });
-  // The raised Ask button overlaps the field, so it steps aside while typing
-  const typing = (on: boolean) => document.documentElement.classList.toggle('typing', on);
-  input.addEventListener('focus', () => typing(true));
-  input.addEventListener('blur', () => typing(false));
-  signal.addEventListener('abort', () => typing(false));
+  // While the keyboard covers part of the screen, the conversation takes the room
+  // that is left and the tab bar steps aside. Read from the screen itself, because
+  // the keyboard can be closed (Android's Back) without the field losing focus.
+  const root = document.documentElement;
+  const vv = window.visualViewport;
+  let full = vv?.height ?? 0;
+  const fitKeyboard = (h: number, layout = h) => {
+    full = Math.max(full, layout, h);
+    const up = document.activeElement === input && h < full * 0.8;
+    root.classList.toggle('typing', up);
+    root.style.setProperty('--vh', up ? `${h}px` : '100dvh');
+    if (up) { window.scrollTo(0, 0); scroll(); }
+  };
+  vv?.addEventListener('resize', () => fitKeyboard(vv.height, window.innerHeight), { signal });
+  input.addEventListener('blur', () => { root.classList.remove('typing'); root.style.removeProperty('--vh'); });
+  window.addEventListener('orientationchange', () => { full = 0; }, { signal });
+  signal.addEventListener('abort', () => { root.classList.remove('typing'); root.style.removeProperty('--vh'); });
   input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void ask(input.value); }
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); void ask(input.value); }
   });
+  // Without this the first tap only closes the keyboard and the question is not sent
+  sendBtn.addEventListener('pointerdown', (e) => e.preventDefault());
   sendBtn.addEventListener('click', () => void ask(input.value));
 
-  // ---------- Opening message, suggestions and tools ----------
-  const tools = document.createElement('div');
-  tools.className = 'tools';
-  const suggestions = document.createElement('div');
-  suggestions.className = 'suggest';
-  suggestions.innerHTML = SUGGESTIONS.map((s) => `<button type="button">${esc(s)}</button>`).join('');
-  suggestions.addEventListener('click', (e) => {
-    const b = (e.target as Element).closest('button');
-    if (b) void ask(b.textContent ?? '');
-  });
-
-  const greeting = saved?.profile.name ? `Hi ${saved.profile.name}. ` : '';
-  const known = memory?.patterns.length
-    ? ` I have learned ${memory.patterns.length} pattern${memory.patterns.length === 1 ? '' : 's'} from your logs so far, and I use them when they are relevant.`
-    : '';
-  addSikLo({
-    kind: 'library',
-    text: `${greeting}Ask me about cycles, symptoms, or anything you have logged. I work offline and nothing you type leaves this device.${known}`,
-    sources: [], personal: [], crisis: false, showMedicalNote: true,
-  }, false);   // the greeting is not a reply to anything, so it is simply there
-  thread.append(suggestions, tools);
-
-  // ---------- Voice ----------
-  let listener: Listener | null = null;
-  let wakeOn = false;
-
-  const wakeBtn = document.createElement('button');
-  wakeBtn.className = 'tool';
-  wakeBtn.type = 'button';
-  wakeBtn.setAttribute('aria-pressed', 'false');
-  const micRing = () => document.getElementById('askPulse');
-
-  function renderWake(state = 'off', detail = ''): void {
-    const privacy = recognitionIsLocal()
-      ? 'Speech stays on this device.'
-      : 'This browser may send what it hears to its own speech service.';
-    const body = !canListen()
-      ? '<b>Voice is not available in this browser</b><small>Try Chrome or Edge. You can still type your question.</small>'
-      : state === 'error'
-        ? `<b>Microphone unavailable</b><small>${detail === 'not-allowed' ? 'Allow microphone access in your browser settings, then try again.' : 'Something interrupted listening. Tap to try again.'}</small>`
-        : wakeOn
-          ? `<b>Listening for “Hey SikLo”</b><small>${state === 'question' ? 'Go ahead, I am listening…' : 'Say it, then ask your question.'} ${privacy}</small>`
-          : `<b>Say “Hey SikLo” to ask</b><small>Turns on the microphone while this screen is open. ${privacy}</small>`;
-    wakeBtn.innerHTML = `<span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span>${body}</span><span class="state">${wakeOn ? 'On' : 'Off'}</span>`;
-    wakeBtn.setAttribute('aria-pressed', String(wakeOn));
-    wakeBtn.disabled = !canListen();
-    micBtn.classList.toggle('on', state === 'question');
-    micRing()?.classList.toggle('listening', wakeOn);
+  // ---------- Opening ----------
+  function open(): void {
+    const name = saved?.profile.name ? `Hi ${saved.profile.name}. ` : 'Hi. ';
+    const learned = memory?.patterns.length
+      ? ` I found ${memory.patterns.length} pattern${memory.patterns.length === 1 ? '' : 's'} in your logs so far.` : '';
+    const hello = make('msg siklo');
+    hello.textContent = `${name}Ask me about your cycle, symptoms or anything you have logged.${learned}`;
+    add(hello);
+    add(chips(SUGGESTIONS));
+    list.scrollTop = 0;
   }
+  open();
+  void findSavedModel();
 
-  function ensureListener(): Listener | null {
-    listener ??= createListener({
-      onQuestion: (q) => { heard.textContent = ''; void ask(q, true); },
-      onWake: () => { heard.textContent = 'Listening…'; },
-      onPartial: (t) => { heard.textContent = t; },
-      onState: (s, detail) => renderWake(s, detail),
-    });
-    return listener;
-  }
-
-  wakeBtn.addEventListener('click', () => {
-    const l = ensureListener();
-    if (!l) return;
-    wakeOn = !wakeOn;
-    if (wakeOn) { l.listenForWake(); toast('Listening for “Hey SikLo”'); }
-    else { l.stop(); heard.textContent = ''; }
-    renderWake(wakeOn ? 'waiting' : 'off');
-  });
-
-  micBtn.addEventListener('click', () => {
-    const l = ensureListener();
-    if (!l) { toast('Voice is not available in this browser'); return; }
-    if (l.state === 'question') { wakeOn ? l.listenForWake() : l.stop(); renderWake(wakeOn ? 'waiting' : 'off'); return; }
-    l.listenForQuestion();
-    renderWake('question');
-  });
-
-  // Leaving the screen always releases the microphone
-  signal.addEventListener('abort', () => { listener?.stop(); stopSpeaking(); });
-
-  // ---------- Optional model ----------
-  const modelBtn = document.createElement('button');
-  modelBtn.className = 'tool';
-  modelBtn.type = 'button';
-
-  function renderModel(fraction?: number, label?: string): void {
-    const status = modelStatus();
-    const supported = deviceCanRunModel();
-    const body = !supported
-      ? '<b>Full AI needs a newer browser</b><small>Answers still come from the SikLo health library, offline. Chrome or Edge on a computer or newer Android can run the full model.</small>'
-      : status === 'ready'
-        ? '<b>Full AI is on</b><small>Answers are worded by a model running on this device, using the SikLo library. Works offline.</small>'
-        : status === 'loading'
-          ? `<b>Downloading the full AI…</b><small>${esc(label ?? 'Starting')}</small><span class="bar"><i style="width:${Math.round((fraction ?? 0) * 100)}%"></i></span>`
-          : status === 'failed'
-            ? '<b>Download did not finish</b><small>Tap to try again. The library answers work in the meantime.</small>'
-            : `<b>Turn on the full AI</b><small>A one-time download (several hundred MB) lets SikLo word answers freely, still entirely on this device. ${downloadWithoutAsking() ? 'Starting now.' : 'Not started automatically, because this looks like mobile data.'}</small>`;
-    modelBtn.innerHTML = `<span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 11l4 4 4-4M5 21h14"/></svg></span><span>${body}</span>${status === 'ready' ? '<span class="state">On</span>' : ''}`;
-    modelBtn.disabled = !supported || status === 'loading' || status === 'ready';
-  }
-
-  modelBtn.addEventListener('click', async () => {
-    if (!deviceCanRunModel()) return;
-    renderModel(0, 'Starting');
-    const ok = await loadModel((f, text) => renderModel(f, text));
-    renderModel();
-    toast(ok ? 'Full AI ready, and it stays on this device' : 'Could not load the full AI');
-  });
-
-  // While the model is turned off (lib/localModel.ts), the row is left out
-  // altogether rather than offering something that cannot be switched on.
-  tools.append(wakeBtn);
-  if (FULL_AI) tools.append(modelBtn);
-  renderWake();
-  if (FULL_AI) renderModel();
-
-  // Not optional where the device can run it and the connection is not metered:
-  // start it in the background, with the library answering until it is ready.
-  if (FULL_AI && modelStatus() === 'not-loaded' && downloadWithoutAsking()) {
-    renderModel(0, 'Starting');
-    void loadModel((f, text) => renderModel(f, text)).then((ok) => {
-      renderModel();
-      if (ok) toast('Full AI ready, and it stays on this device');
-    });
-  }
-
-  // ---------- Clear ----------
   byId('clearBtn').addEventListener('click', () => {
     stopSpeaking();
-    thread.querySelectorAll('.msg, .thinking').forEach((el, i) => { if (i > 0) el.remove(); });
-    suggestions.hidden = false;
-    heard.textContent = '';
+    thread = undefined;
+    list.replaceChildren();
+    open();
     toast('Conversation cleared');
   });
 
-  // Heard-but-not-matched text is useful while testing the wake phrase
-  if (!canListen()) heard.textContent = '';
-  void matchWake; // referenced for clarity that the wake rule lives in lib/voice.ts
+  // ---------- Voice, only where speech stays on the device ----------
+  let listener: Listener | null = null;
+  const hear = (t: string) => { heard.textContent = t; heard.hidden = !t; };
+  void canListenPrivately().then((ok) => {
+    if (!ok || signal.aborted) return;
+    micBtn.hidden = false;
+    listener = createListener({
+      onQuestion: (q) => { hear(''); listener?.stop(); void ask(q, true); },
+      onPartial: hear,
+      onState: (s, detail) => {
+        micBtn.classList.toggle('on', s === 'question');
+        if (s === 'error') hear(detail === 'not-allowed' ? 'Allow the microphone in your settings to ask by voice.' : 'Listening stopped. Tap the microphone to try again.');
+      },
+    });
+  });
+  micBtn.addEventListener('click', () => {
+    if (listener?.state === 'question') { listener.stop(); hear(''); }
+    else { listener?.listenForQuestion(); hear('Listening. Speech stays on this device.'); }
+  });
+  signal.addEventListener('abort', () => { listener?.stop(); stopSpeaking(); });
 }

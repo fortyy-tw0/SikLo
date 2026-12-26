@@ -3,6 +3,8 @@
  * Profile. Saved in this browser; light until someone chooses dark.
  * A display preference, not personal data, so "Delete my data" keeps it.
  */
+import { announceSave } from './saved';
+
 export type Theme = 'light' | 'dark';
 
 const KEY = 'siklo-theme';
@@ -23,10 +25,20 @@ export function applyTheme(theme: Theme = getTheme()): void {
 export function setTheme(theme: Theme): void {
   try {
     localStorage.setItem(KEY, theme);
+    announceSave();
   } catch {
     /* storage blocked: the change still applies to this page */
   }
   applyTheme(theme);
+}
+
+/** Light to dark or back, with the colours fading instead of snapping (html.theme-fade in shared.css). */
+export function switchTheme(): void {
+  const root = document.documentElement;
+  const fade = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (fade) root.classList.add('theme-fade');
+  setTheme(getTheme() === 'dark' ? 'light' : 'dark');
+  if (fade) setTimeout(() => root.classList.remove('theme-fade'), 400);
 }
 
 const MOON = '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>';
@@ -43,14 +55,6 @@ export function mountThemeSwitch(button: HTMLButtonElement): void {
     button.dataset.next = next;
   };
   button.type = 'button';
-  button.addEventListener('click', () => {
-    // Fade colours for a moment instead of snapping (see html.theme-fade in shared.css)
-    const root = document.documentElement;
-    const fade = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (fade) root.classList.add('theme-fade');
-    setTheme(button.dataset.next === 'dark' ? 'dark' : 'light');
-    render();
-    if (fade) setTimeout(() => root.classList.remove('theme-fade'), 400);
-  });
+  button.addEventListener('click', () => { switchTheme(); render(); });
   render();
 }

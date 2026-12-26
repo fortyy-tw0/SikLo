@@ -14,12 +14,13 @@
 // Hashed names let browsers cache files for a year (vercel.json).
 //
 //   node build.mjs           production build into dist/
+//   node build.mjs --native  the same, for the Android and iPhone apps
 //   node build.mjs --serve   rebuild on change, serve dist/ at http://localhost:8000
 //   node build.mjs --check   run every *.test.ts with node:test
 import * as esbuild from 'esbuild';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 
 const mode = process.argv.includes('--serve') ? 'serve' : process.argv.includes('--check') ? 'check' : 'build';
@@ -41,6 +42,8 @@ if (mode === 'check') {
 }
 
 const serve = mode === 'serve';
+/** For the Android and iPhone apps: no model engine, no service worker, no outside address allowed. */
+const native = process.argv.includes('--native');
 const BROWSERS = ['chrome100', 'safari15', 'firefox100', 'edge100'];
 const hash = (data) => createHash('sha256').update(data).digest('hex').slice(0, 8);
 
@@ -66,11 +69,23 @@ const templates = screens
 rmSync('dist', { recursive: true, force: true });
 mkdirSync('dist/assets/js', { recursive: true });
 const common = {
-  bundle: true, target: BROWSERS, sourcemap: true, minify: !serve, logLevel: serve ? 'info' : 'warning',
+  bundle: true, target: BROWSERS, sourcemap: !native, minify: !serve, logLevel: serve ? 'info' : 'warning',
   outdir: 'dist/assets/js', entryNames: serve ? '[name]' : '[name]-[hash]', metafile: true,
 };
 const boot = { ...common, entryPoints: { boot: 'lib/boot.ts' }, format: 'iife' };
-const app = { ...common, entryPoints: { app: 'lib/app.ts' }, format: 'esm' };
+cpSync('public', 'dist', { recursive: true });   // icons and the web app manifest
+mkdirSync('dist/assets/fonts', { recursive: true });
+copyFileSync('node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2', 'dist/assets/fonts/plus-jakarta-sans.woff2');
+// Split, so the on-device model's code is only read when someone uses it
+const app = { ...common, entryPoints: { app: 'lib/app.ts' }, format: 'esm', splitting: true, chunkNames: 'chunk-[hash]' };
+
+// The engine for the optional on-device model ships with the app, so nothing is
+// ever fetched from someone else's server to run it.
+if (!native) {
+  mkdirSync('dist/assets/wasm', { recursive: true });
+  copyFileSync('node_modules/@wllama/wllama/esm/wasm/wllama.wasm', 'dist/assets/wasm/wllama.wasm');
+  copyFileSync('node_modules/@wllama/wllama-compat/wasm/wllama.wasm', 'dist/assets/wasm/wllama-compat.wasm');
+}
 
 function writeAssets(names) {
   const sharedCss = readFileSync('lib/shared.css');
@@ -86,11 +101,14 @@ function writeAssets(names) {
     .replace('/assets/screens.css', `/assets/${files['screens.css']}`)
     .replace('/assets/js/boot.js', `/assets/js/${names.boot}`)
     .replace('/assets/js/app.js', `/assets/js/${names.app}`);
+  if (native) html = html.replace(' https://huggingface.co https://*.hf.co', '').replace(" 'wasm-unsafe-eval' blob:", '');
   writeFileSync('dist/index.html', html);
 }
 
 if (serve) {
   writeAssets({ boot: 'boot.js', app: 'app.js' });
+  // While developing, a saved copy would hide changes: this one removes itself
+  writeFileSync('dist/sw.js', 'self.addEventListener("activate",()=>self.registration.unregister())');
   const contexts = [await esbuild.context(boot), await esbuild.context(app)];
   await Promise.all(contexts.map((c) => c.watch()));
   const { port } = await contexts[1].serve({ servedir: 'dist', port: 8000 });
@@ -103,5 +121,10 @@ if (serve) {
     }
   }
   writeAssets(names);
+  // Offline copy, for the website: everything the app needs to open. The model engine is left to be kept when first used.
+  const files = walk('dist').map((f) => f.slice('dist'.length)).filter((f) => !f.endsWith('.map') && !f.includes('/wasm/') && f !== '/index.html');
+  const version = `siklo-${hash(readFileSync('dist/index.html') + files.join())}`;
+  if (!native) writeFileSync('dist/sw.js', readFileSync('lib/sw.js', 'utf8')
+    .replace('__VERSION__', version).replace('__FILES__', JSON.stringify(['/', ...files])));
   console.log(`Built 1 page with ${screens.length} screens (${screens.map((s) => s.name).join(', ')}) -> dist/`);
 }
