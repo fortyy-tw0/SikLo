@@ -496,7 +496,7 @@ const APP_HELP: Record<AppHelp, { text: string; next: string[] }> = {
     next: ['How do I prepare for a check-up?'],
   },
   reminders: {
-    text: 'SikLo does not send reminders or notifications yet. Today shows how many days are left until your estimated period whenever you open it.',
+    text: 'The SikLo phone app can remind you, if you turn it on in Profile, under “Reminders”: two days before your estimated period, once a day to check in, or both. The words on the screen never mention your period. The website cannot send reminders, but Today always shows how many days are left.',
     next: ['When is my next period?'],
   },
   change_record: {

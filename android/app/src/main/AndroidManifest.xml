@@ -40,9 +40,12 @@
         </provider>
     </application>
 
-    <!-- SikLo asks for no permissions of its own. The fingerprint library adds the one for
-         using fingerprint or face, which Android grants without asking. Without INTERNET, Android itself stops the
+    <!-- SikLo asks for one permission, to show reminders, and only when they are turned on. The
+         reminder library also adds starting after a restart, and the fingerprint library adds
+         using fingerprint or face; Android grants those without asking. Without INTERNET, Android itself stops the
          app from sending anything, whatever the code does. The page is served from
          inside the app. tools:node="remove" also refuses it from any library. -->
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <!-- A reminder a few minutes late is fine, and exact alarms need a special reason in Google Play -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />
 </manifest>

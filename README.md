@@ -141,7 +141,7 @@ npm install
 npm run dev            # http://localhost:8000
 npm run build          # production build into dist/
 npm run typecheck      # strict TypeScript
-npm test               # 216 checks: prediction, calendar, insights, safety, assistant, patterns
+npm test               # 221 checks: prediction, calendar, insights, safety, assistant, patterns
 npm run knowledge      # rebuild the health library (Python 3 + SQLite)
 npm run knowledge:test # 65 checks on the library and the topic rules
 ```
@@ -184,6 +184,9 @@ mode and on an iPhone simulator (`.github/workflows/simulators.yml`, steps in
 - **Safari deletes a website's records** after seven days of Safari use without a visit.
   SikLo asks the browser to keep them, and on an iPhone shows how to add it to the Home
   Screen, which is not affected. The Home Screen copy keeps its own records.
+- The phone apps can send two **reminders**, both off until turned on: before the
+  estimated period, and a daily check-in. The phone itself schedules them, so nothing
+  leaves the device, and their words never mention periods.
 - Without a backup file, losing the device loses the records. Android leaves them
   out of cloud backups; an iPhone backup includes them.
 - The library has 103 topics and **none has been medically reviewed yet**. That

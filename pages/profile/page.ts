@@ -59,6 +59,7 @@ export default function mount(signal: AbortSignal): void {
   // ---------- Lock (phone apps) and backup ----------
   if (isNative()) {
     void import('@lib/protect').then((p) => p.mountProtection(signal));
+    void import('@lib/nativeReminders').then((r) => { if (!signal.aborted) r.mountReminders(signal); });
     byId('backupNote').textContent = 'SikLo makes no backup by itself. Without a backup file, removing the app, clearing its data or losing this phone loses your records.';
   }
   if (!isNative()) {
@@ -147,6 +148,7 @@ export default function mount(signal: AbortSignal): void {
     if (!await confirmSheet({ title: 'Delete everything?', body: `Your setup answers, period dates and daily logs are removed from this device. This cannot be undone.${isNative() ? ' The app lock is turned off too. Backup files you saved elsewhere are not touched.' : ' Backup files you saved elsewhere are not touched.'}`, yes: 'Delete my data', no: 'Keep my data' })) return;
     wipe();
     if (isNative()) void import('@lib/protect').then((p) => p.unprotect()).catch(() => undefined);
+    if (isNative()) void import('@lib/nativeReminders').then((r) => r.refresh());
     goTo('index', 'back');
   });
 }

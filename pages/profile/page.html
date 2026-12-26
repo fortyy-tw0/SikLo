@@ -18,6 +18,7 @@
   .rowbtn .grow{flex:1;min-width:0}
   .rowbtn .chev{flex:none;width:18px;height:18px;color:var(--muted)}
   .rowbtn .state{flex:none;font-size:13.5px;font-weight:700;color:var(--purple-700)}
+  .rowbtn input[type=time]{font:inherit;font-weight:700;color:var(--purple-700);background:var(--purple-100);border:0;border-radius:12px;padding:9px 12px;min-height:44px}
   .rowbtn.danger .ic{background:var(--period-soft);color:var(--period-ink)}
   .rowbtn.danger b{color:var(--period-ink)}
   .hist{list-style:none}
@@ -63,6 +64,17 @@
       <button class="rowbtn" type="button" id="backupBtn"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></span><span class="grow"><b>Back up records</b><small>An encrypted file, saved where you choose</small></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
       <button class="rowbtn" type="button" id="restoreBtn"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M8 11l4 4 4-4M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></span><span class="grow"><b>Restore a backup</b><small>Replaces what is in SikLo now</small></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
     </section>
+  </div>
+
+  <!-- Phone apps only: lib/nativeReminders.ts shows and fills this -->
+  <div id="reminders" hidden>
+    <h2>Reminders</h2>
+    <section class="card group">
+      <button class="rowbtn" type="button" id="periodRemind"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 21h4"/></svg></span><span class="grow"><b>Before my next period</b><small>Two days before the estimate begins</small></span><span class="state" id="periodRemindState"></span></button>
+      <button class="rowbtn" type="button" id="dailyRemind"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><span class="grow"><b>Daily check-in</b><small>Skipped on days you already logged</small></span><span class="state" id="dailyState"></span></button>
+      <label class="rowbtn" id="dailyTimeRow" hidden><span class="grow"><b>Time</b></span><input type="time" id="dailyTime" aria-label="Daily check-in time" required></label>
+    </section>
+    <p class="thint">Reminders say only “SikLo” and a few plain words. They never mention your period, even on a locked screen.</p>
   </div>
 
   <h2>Privacy</h2>

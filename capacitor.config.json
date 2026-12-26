@@ -11,5 +11,11 @@
   "ios": {
     "contentInset": "never",
     "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_siklo",
+      "iconColor": "#6A2BB0"
+    }
   }
 }

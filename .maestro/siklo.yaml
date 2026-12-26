@@ -154,6 +154,13 @@ appId: ph.siklo.app
 - tapOn: "7"
 - extendedWaitUntil: { visible: "Day 2 of your period.*", timeout: 15000 }
 - tapOn: "Profile"
+# Reminders: off until turned on, then the phone keeps them
+- scrollUntilVisible: { element: "Daily check-in.*", direction: DOWN, centerElement: true }
+- tapOn: "Daily check-in.*"
+- tapOn: { text: "Allow", optional: true }
+- extendedWaitUntil: { visible: "Reminders say only.*", timeout: 15000 }
+- extendedWaitUntil: { visible: "Time", timeout: 15000 }
+- takeScreenshot: 19b-reminders
 - scrollUntilVisible: { element: "Delete my data.*", direction: DOWN, centerElement: true }
 - tapOn: "Delete my data.*"
 - extendedWaitUntil: { visible: "Delete everything.*", timeout: 15000 }

@@ -6,12 +6,14 @@
  *    web view can write late or clear its storage (see mirror.ts). Both stay on
  *    the device, and deleting reaches both.
  *  - Lock: asks for the code before the first screen and after time away (protect.ts).
+ *  - Reminders: kept in step with the records (nativeReminders.ts).
  *  - Back: closes an open sheet, then goes to the previous screen, then leaves.
  *  - Status bar: dark or light text to match the theme.
  */
 import { App } from '@capacitor/app';
 import { SystemBars, SystemBarsStyle, registerPlugin } from '@capacitor/core';
 import { platform } from './native';
+import { keepReminders } from './nativeReminders';
 import { keepCopy } from './nativeStore';
 import { backOnLock, watchAway } from './protect';
 import { atRoot } from './router';
@@ -34,6 +36,7 @@ async function matchBars(): Promise<void> {
 export function start(): void {
   keepCopy();
   watchAway();
+  keepReminders();
 
   void matchBars();
   new MutationObserver(() => void matchBars()).observe(document.documentElement, { attributeFilter: ['data-theme'] });

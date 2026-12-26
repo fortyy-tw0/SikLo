@@ -61,9 +61,11 @@ screen can take a moment longer to appear in it.
    professional. Do this first.
 2. **Try the app lock and backup on real phones:** fingerprint or face, saving a
    backup to a few places, and restoring it on a second phone.
-3. **Encrypted storage.** The app lock keeps people out of the app, but SikLo does not
+3. **Try the reminders on real phones,** with the app closed and after a restart. Some
+   Android brands stop apps in the background and may hold them back.
+4. **Encrypted storage.** The app lock keeps people out of the app, but SikLo does not
    encrypt the records stored on the phone yet. Backup files are encrypted.
-4. **Try it with real phones and real people,** including TalkBack and VoiceOver.
+5. **Try it with real phones and real people,** including TalkBack and VoiceOver.
 
 ## 5. Put it in the stores
 
