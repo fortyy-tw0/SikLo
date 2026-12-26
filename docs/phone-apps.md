@@ -59,9 +59,10 @@ screen can take a moment longer to appear in it.
 
 1. **Medical review.** None of the 103 health topics has been reviewed by a
    professional. Do this first.
-2. **Backup and restore.** A lost phone means lost records today.
-3. **App lock** with fingerprint or face, and encrypted storage. SikLo does not
-   encrypt records itself yet.
+2. **Try the app lock and backup on real phones:** fingerprint or face, saving a
+   backup to a few places, and restoring it on a second phone.
+3. **Encrypted storage.** The app lock keeps people out of the app, but SikLo does not
+   encrypt the records stored on the phone yet. Backup files are encrypted.
 4. **Try it with real phones and real people,** including TalkBack and VoiceOver.
 
 ## 5. Put it in the stores

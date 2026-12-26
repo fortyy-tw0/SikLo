@@ -31,6 +31,7 @@
   .resume{width:100%;min-height:48px;margin-top:8px;border-radius:16px;background:var(--purple-50);color:var(--purple-700);font-size:14px;font-weight:600}
   .resume:hover{background:var(--purple-100)}
   .resume[hidden]{display:none}
+  .tip{margin-bottom:14px}
   .appearance{display:flex;justify-content:center;margin-top:6px}
   .foot{font-size:12px;color:var(--muted);line-height:1.55;text-align:center;margin-top:12px}
 </style>
@@ -62,11 +63,13 @@
 
   <div class="spacer"></div>
 
+  <button class="tip" type="button" id="keepTip" hidden><b>On an iPhone, add SikLo to your Home Screen first.</b> Safari can delete a website’s records after a week. <u>Show me how</u></button>
   <button class="cta" id="startBtn">
     Get started
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
   </button>
   <button class="resume" type="button" id="resumeBtn" hidden>Open my saved profile</button>
+  <button class="resume" type="button" id="restoreBtn" hidden>Restore a backup</button>
   <p class="foot">Five short steps. You can skip most of them.</p>
   <div class="appearance"><button class="theme-switch" id="themeSwitch"></button></div>
 

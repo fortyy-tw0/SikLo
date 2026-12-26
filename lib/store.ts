@@ -118,6 +118,29 @@ export function wipe(): void {
   announceSave();
 }
 
+/**
+ * Put a backup's records in place of the current ones. Both or neither: if the
+ * second does not fit, the first is put back. False when nothing changed.
+ */
+export function replaceAll(profile: SavedProfile, tracking: Record<string, unknown> | null): boolean {
+  const s = storage('local');
+  if (!s) return false;
+  const before = [SAVED_KEY, TRACKING_KEY].map((key) => [key, s.getItem(key)] as const);
+  const put = (key: string, value: string | null) => (value === null ? s.removeItem(key) : s.setItem(key, value));
+  try {
+    put(SAVED_KEY, JSON.stringify(profile));
+    put(TRACKING_KEY, tracking && JSON.stringify(tracking));
+  } catch {
+    // Room first, then the old records
+    for (const [key] of before) s.removeItem(key);
+    for (const [key, value] of before) put(key, value);
+    return false;
+  }
+  storage('session')?.removeItem(DRAFT_KEY);
+  announceSave();
+  return true;
+}
+
 export const MAX_NAME_LENGTH = 30;
 
 /** Tidy a typed name: trim, single spaces, at most MAX_NAME_LENGTH characters. */
