@@ -1,7 +1,7 @@
 """One small picture of every step, printed into the log as text."""
 import base64, glob, io, sys
 from PIL import Image
-files = sorted(glob.glob(sys.argv[1] + '/**/[0-9][0-9]-*.png', recursive=True)) + glob.glob(sys.argv[1] + '/last-screen.png')
+files = sorted(glob.glob(sys.argv[1] + '/**/[0-9][0-9]-*.png', recursive=True, include_hidden=True)) + glob.glob(sys.argv[1] + '/last-screen.png')
 ims = [Image.open(f).convert('RGB') for f in files]
 ims = [i.resize((300, i.height * 300 // i.width)) for i in ims]
 cols, h = 8, max(i.height for i in ims)

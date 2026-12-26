@@ -35,7 +35,7 @@ appId: ph.siklo.app
 - tapOn: "Yesterday.*"
 - extendedWaitUntil: { visible: "Day 2 of your period.*", timeout: 15000 }
 - takeScreenshot: 05-today-period
-- scrollUntilVisible: { element: "Symptoms", direction: DOWN }
+- scrollUntilVisible: { element: "Symptoms", direction: DOWN, centerElement: true }
 - tapOn: "Symptoms"
 - tapOn: "Cramps"
 - takeScreenshot: 06-log
@@ -67,14 +67,30 @@ appId: ph.siklo.app
 - tapOn: "Profile"
 - extendedWaitUntil: { visible: "Everything here is kept on this device.*", timeout: 15000 }
 - takeScreenshot: 13-profile
-- scrollUntilVisible: { element: "Delete my data.*", direction: DOWN }
+- scrollUntilVisible: { element: "Appearance.*", direction: DOWN, centerElement: true }
+- tapOn: "Appearance.*"
+- takeScreenshot: 14-dark
+- tapOn: "Today"
+- extendedWaitUntil: { visible: "Day 2 of your period.*", timeout: 15000 }
+- takeScreenshot: 15-dark-today
+# Android's own Back button: closes a sheet first, then returns to the last screen
+- runFlow:
+    when: { platform: Android }
+    commands:
+      - tapOn: "My period ended"
+      - extendedWaitUntil: { visible: "When did it end.*", timeout: 15000 }
+      - back
+      - extendedWaitUntil: { notVisible: "When did it end.*", timeout: 15000 }
+      - assertVisible: "Day 2 of your period.*"
+- tapOn: "Profile"
+- scrollUntilVisible: { element: "Delete my data.*", direction: DOWN, centerElement: true }
 - tapOn: "Delete my data.*"
 - extendedWaitUntil: { visible: "Delete everything.*", timeout: 15000 }
-- takeScreenshot: 14-delete
+- takeScreenshot: 16-delete
 - tapOn: { text: "Delete my data", index: 0 }
 - extendedWaitUntil: { visible: "Know your cycle.*", timeout: 15000 }
 # Deleted from both places it is kept, so it does not come back
 - stopApp
 - launchApp
 - extendedWaitUntil: { visible: "Know your cycle.*", timeout: 60000 }
-- takeScreenshot: 15-deleted
+- takeScreenshot: 17-deleted

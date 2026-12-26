@@ -9,8 +9,9 @@
  *  - Status bar: dark or light text to match the theme.
  */
 import { App } from '@capacitor/app';
-import { SystemBars, SystemBarsStyle } from '@capacitor/core';
+import { SystemBars, SystemBarsStyle, registerPlugin } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
+import { platform } from './native';
 import { atRoot } from './router';
 import { onSaved } from './saved';
 import { closeSheet } from './sheet';
@@ -35,9 +36,16 @@ export async function restore(): Promise<void> {
   }
 }
 
-const matchBars = () => void SystemBars.setStyle({
-  style: document.documentElement.dataset.theme === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light,
-}).catch(() => undefined);
+/** Android only: see ScreenColorPlugin.java */
+const ScreenColor = registerPlugin<{ set(options: { color: string }): Promise<void> }>('ScreenColor');
+
+async function matchBars(): Promise<void> {
+  const dark = document.documentElement.dataset.theme === 'dark';
+  await SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => undefined);
+  if (platform() !== 'android') return;
+  const color = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  await ScreenColor.set({ color }).catch(() => undefined);
+}
 
 export function start(): void {
   // One at a time and always from the latest state, so quick saves cannot land out of order
@@ -45,8 +53,8 @@ export function start(): void {
   onSaved(() => { last = last.then(mirror).catch(() => undefined); });
   void mirror().catch(() => undefined);
 
-  matchBars();
-  new MutationObserver(matchBars).observe(document.documentElement, { attributeFilter: ['data-theme'] });
+  void matchBars();
+  new MutationObserver(() => void matchBars()).observe(document.documentElement, { attributeFilter: ['data-theme'] });
 
   void App.addListener('backButton', () => {
     if (closeSheet()) return;
