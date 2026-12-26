@@ -309,3 +309,10 @@ test('every suggested next question has an answer', () => {
   }
   for (const what of ['Is my data encrypted?', 'Am I pregnant?', 'What is my name']) ask(what).next.forEach((n) => assert.notEqual(ask(n).kind, 'off_topic', n));
 });
+
+test('a bad headache in Filipino gets the headache topic and its urgent signs', () => {
+  const a = answerQuestion('sobrang sakit ng ulo ko');
+  assert.deepEqual(a.sources, ['Headaches']);
+  assert.match(a.text, /urgent care for a sudden, very severe headache/);
+  assert.deepEqual(answerQuestion('ang sakit sakit ng puson ko').sources, ['Period cramps']);
+});
