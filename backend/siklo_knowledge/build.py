@@ -5,14 +5,14 @@ Build the knowledge base and the bundle the web app ships.
 
 Reads backend/articles/*.md, checks them against the library's rules, loads them
 into SQLite with a full-text index, works out the on-topic vocabulary, and
-writes lib/library/articles.ts for the web app.
+writes lib/library/articles.ts and lib/library/filipino.ts for the web app.
 """
 from __future__ import annotations
 
 import sys
 
 from . import articles as articles_module
-from . import db, export, vocabulary
+from . import db, export, filipino, vocabulary
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -21,6 +21,9 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         library = articles_module.read_all()
+        translations = filipino.parse(filipino.SOURCE.read_text(encoding="utf-8"))
+        if wrong := filipino.problems(library, translations):
+            raise ValueError("\n".join(f"  {line}" for line in wrong))
     except ValueError as problem:
         print(f"library rejected:\n{problem}", file=sys.stderr)
         return 1
@@ -35,6 +38,7 @@ def main(argv: list[str] | None = None) -> int:
     terms = vocabulary.build_terms([a.keywords for a in library], [a.title for a in library])
     vocabulary.load_terms(conn, terms)
     written = export.write_bundle(conn)
+    filipino.write_bundle(translations)
 
     if not quiet:
         reviewed = sum(1 for a in library if a.status == "reviewed")

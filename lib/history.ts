@@ -186,6 +186,8 @@ export function symptomHistory(
 export interface AskedRange { from: string; to: string; label: string }
 
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+/** January is Enero, and so on; the Filipino names are read as well. */
+const BUWAN = ['enero', 'pebrero', 'marso', 'abril', 'mayo', 'hunyo', 'hulyo', 'agosto', 'setyembre', 'oktubre', 'nobyembre', 'disyembre'];
 const monthName = (iso: string) => parseDate(iso).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', year: 'numeric' });
 
 /** "last month", "this cycle", "in October", "yesterday"... or null when no time is named. */
@@ -202,23 +204,23 @@ export function rangeIn(question: string, periods: readonly Period[], today: str
 
   if (/\byesterday\b|\bkahapon\b/.test(q)) return { from: back(1), to: back(1), label: 'yesterday' };
   if (/\btoday\b|\bngayon(g araw)?\b/.test(q)) return { from: today, to: today, label: 'today' };
-  if (/\b(last|previous|past) month\b|\bnakaraang buwan\b/.test(q)) return month(y, m - 1);
+  if (/\b(last|previous|past) month\b|\b(nakaraang|nakalipas na|noong isang) buwan\b/.test(q)) return month(y, m - 1);
   if (/\bthis month\b|\bngayong buwan\b/.test(q)) return month(y, m);
-  if (/\b(last|past|this|previous) week\b|\bpast (7|seven) days\b/.test(q)) return { from: back(6), to: today, label: 'in the past 7 days' };
+  if (/\b(last|past|this|previous) week\b|\bpast (7|seven) days\b|\b(nakaraang|nakalipas na|ngayong) linggo\b/.test(q)) return { from: back(6), to: today, label: 'in the past 7 days' };
 
   const cycles = cycleRecords(periods, today);
   const done = cycles.filter((c) => c.length !== null);
-  if (/\b(last|previous|past) (cycle)\b/.test(q) && done.length) {
+  if (/\b(last|previous|past|nakaraang|huling) (cycle)\b/.test(q) && done.length) {
     const c = done.at(-1)!;
     return { from: c.start, to: c.end!, label: 'in your last complete cycle' };
   }
-  if (/\b(this|current) cycle\b/.test(q) && cycles.length) return { from: cycles.at(-1)!.start, to: today, label: 'so far this cycle' };
-  if (/\b(last|previous|latest|this|current) (period|regla|mens)\b/.test(q) && cycles.length) {
+  if (/\b(this|current|ngayong|kasalukuyang) cycle\b/.test(q) && cycles.length) return { from: cycles.at(-1)!.start, to: today, label: 'so far this cycle' };
+  if (/\b(last|previous|latest|this|current|huling|nakaraang) (period|regla|mens)\b/.test(q) && cycles.length) {
     const c = cycles.at(-1)!;
     const to = c.periodDays ? toISO(addDays(parseDate(c.start), c.periodDays - 1)) : toISO(addDays(parseDate(c.start), MAX_TYPICAL_PERIOD - 1));
     return { from: c.start, to: to < today ? to : today, label: 'during your most recent period' };
   }
-  const named = MONTHS.findIndex((name) => new RegExp(`\\b(in|during|last|for|noong|of) ${name}\\b`).test(q));
+  const named = MONTHS.findIndex((name, i) => new RegExp(`\\b(in|during|last|for|noong|nung|of) (${name}|${BUWAN[i]})\\b`).test(q));
   if (named !== -1) return month(named > m ? y - 1 : y, named);
   return null;
 }

@@ -315,7 +315,8 @@ test('every suggested next question has an answer', () => {
 
 test('a bad headache in Filipino gets the headache topic and its urgent signs', () => {
   const a = answerQuestion('sobrang sakit ng ulo ko');
-  assert.deepEqual(a.sources, ['Headaches']);
-  assert.match(a.text, /urgent care for a sudden, very severe headache/);
-  assert.deepEqual(answerQuestion('ang sakit sakit ng puson ko').sources, ['Period cramps']);
+  assert.deepEqual(a.sources, ['Sakit ng ulo']);
+  assert.match(a.english!, /urgent care for a sudden, very severe headache/);
+  assert.match(a.text, /Magpagamot agad kung biglaan at napakatindi ng sakit ng ulo/);
+  assert.deepEqual(answerQuestion('ang sakit sakit ng puson ko').sources, ['Sakit ng puson']);
 });

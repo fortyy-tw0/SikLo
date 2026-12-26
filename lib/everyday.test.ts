@@ -8,7 +8,7 @@ import { FRESH, LATER, REVIEWED, type Expected } from './everyday.questions';
 /** The topic shown, or "cycle:<what>" when the answer comes from the records. */
 function shown(question: string): string {
   const a = answerQuestion(question);
-  if (a.kind === 'library') return ARTICLES.find((x) => x.title === a.sources[0])!.id;
+  if (a.about.kind === 'topic') return a.about.id;
   const intent = classify(question);
   return intent.kind === 'personal' ? `cycle:${intent.what}` : a.kind;
 }
@@ -31,8 +31,9 @@ test('bleeding after sex always says to get it checked, and never that it is fin
     'spotting every time we have sex', 'is it normal to bleed after sex', 'dinudugo ako pagkatapos makipagtalik', 'dinugo ako after namin mag sex',
     'may dugo pagkatapos makipag sex', 'should i worry about bleeding after sex', 'nagdugo ako matapos makipagtalik']) {
     const a = answerQuestion(q);
-    assert.match(a.text, /should be checked by a healthcare professional/, q);
-    assert.doesNotMatch(a.text, /safe for most people/, q);
+    const text = a.english ?? a.text;
+    assert.match(text, /should be checked by a healthcare professional/, q);
+    assert.doesNotMatch(text, /safe for most people/, q);
   }
 });
 test('sex during a period is still its own question', () => {

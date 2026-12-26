@@ -10,6 +10,9 @@
  *                       do all the arithmetic; nothing is estimated in here
  *   4. the library    - the closest topic in lib/library/articles.ts
  *
+ * A question asked in Filipino or Taglish is then answered in Filipino by
+ * lib/filipino.ts: the same answer, in the language it was asked in.
+ *
  * The on-device model (lib/localModel.ts) may reword some answers afterwards.
  * It never decides facts, so every answer is complete without it.
  *
@@ -23,10 +26,11 @@ import {
   type AskedRange, type CycleRecord, type RangeSummary, type Tally,
 } from './history';
 import { directTopic, inLibraryWords } from './everydayWords';
+import { inFilipino, languageOf, suggestionBehind } from './filipino';
 import { classify, isOnTopic, stem, subjectIn, wordsOf, type AppHelp, type Intent, type OffTopic, type Personal, type Social, type Subject } from './intents';
 import { ARTICLES, REVIEWED_COUNT, SOURCE_NOTE, type Article } from './library/articles';
 import { relevantPatterns, WINDOW_WORDS, type Memory } from './memory';
-import { FIXED_REPLIES, isCrisis, safetyCheck } from './safety';
+import { FIXED_REPLIES, isCrisis, safetyCheck, type SafetyKind } from './safety';
 import type { DayEntry } from './tracking';
 import type { Period } from './types';
 
@@ -58,6 +62,8 @@ export interface Thread {
   article?: string;
   intent?: Personal;
   subject?: Subject;
+  /** The language of the last question, for a follow-up too short to tell ("PCOS?"). */
+  lang?: 'en' | 'fil';
   /** Off-topic replies given so far, so they are not worded the same twice. */
   declined: number;
 }
@@ -65,10 +71,24 @@ export interface Thread {
 /** What an answer rests on, so recorded facts, estimates and general reading are never confused. */
 export type Basis = 'records' | 'estimate' | 'library' | 'app';
 
+/** Exactly what a reply says, so it can be said again in Filipino. */
+export type About =
+  | { kind: 'safety'; flag: SafetyKind }
+  | { kind: 'topic'; id: string; asked: string }
+  | { kind: 'personal'; what: Personal; asked: string; subject?: Subject }
+  | { kind: 'app'; what: AppHelp }
+  | { kind: 'social'; what: Social }
+  | { kind: 'off_topic'; what: OffTopic | null; times: number }
+  | { kind: 'clarify' | 'empty' | 'unknown' };
+
 export interface Answer {
   /** Where the reply came from, for the interface and for checks. */
   kind: 'safety' | 'cycle' | 'library' | 'app' | 'social' | 'clarify' | 'off_topic' | 'unknown';
   text: string;
+  about: About;
+  lang: 'en' | 'fil';
+  /** The same reply in English, when `text` is in Filipino. */
+  english?: string;
   /** Titles of the library topics used, if any. */
   sources: string[];
   /** Crisis replies are shown alone, with no follow-up suggestions. */
@@ -560,25 +580,31 @@ const NEAREST: [RegExp, string][] = [
 
 // ---------- Putting an answer together ----------
 export function answerQuestion(question: string, ctx: AnswerContext = {}): Answer {
+  const lang = languageOf(question) ?? ctx.thread?.lang ?? 'en';
+  const answer = answerInEnglish(suggestionBehind(question) ?? question, ctx);
+  return lang === 'fil' ? inFilipino(answer, ctx) : { ...answer, thread: { ...answer.thread, lang } };
+}
+
+function answerInEnglish(question: string, ctx: AnswerContext): Answer {
   const asked = question.trim();
   const before: Thread = ctx.thread ?? { declined: 0 };
-  const make = (part: Partial<Answer> & Pick<Answer, 'kind' | 'text'>): Answer => ({
-    sources: [], personal: [], crisis: false, showMedicalNote: false, basis: [], next: [], reword: false, thread: before, ...part,
+  const make = (part: Partial<Answer> & Pick<Answer, 'kind' | 'text' | 'about'>): Answer => ({
+    sources: [], personal: [], crisis: false, showMedicalNote: false, basis: [], next: [], reword: false, lang: 'en', thread: before, ...part,
   });
-  if (!asked) return make({ kind: 'unknown', text: 'Ask me anything about cycles, symptoms, or what you have logged.' });
+  if (!asked) return make({ kind: 'unknown', about: { kind: 'empty' }, text: 'Ask me anything about cycles, symptoms, or what you have logged.' });
 
   // 1. Safety first, whatever else the message says
   const flag = safetyCheck(asked);
   if (flag) {
     const crisis = isCrisis(flag);
     const next = flag === 'pregnancy' ? ['What are early signs of pregnancy?', 'When should I take a pregnancy test?'] : [];
-    return make({ kind: 'safety', text: FIXED_REPLIES[flag], crisis, showMedicalNote: !crisis, next, thread: { declined: before.declined } });
+    return make({ kind: 'safety', about: { kind: 'safety', flag }, text: FIXED_REPLIES[flag], crisis, showMedicalNote: !crisis, next, thread: { declined: before.declined } });
   }
 
   const libraryAnswer = (article: Article, q: string): Answer => {
     const subject = subjectIn(q);
     return make({
-      kind: 'library', text: article.text, sources: [article.title], personal: personalLines(ctx, q, subject),
+      kind: 'library', about: { kind: 'topic', id: article.id, asked: q }, text: article.text, sources: [article.title], personal: personalLines(ctx, q, subject),
       showMedicalNote: true, basis: ['library'], reword: true,
       next: (RELATED[article.id] ?? DEFAULT_NEXT).filter((n) => n.toLowerCase() !== q.toLowerCase()),
       thread: { article: article.id, subject: subject ?? undefined, declined: before.declined },
@@ -587,7 +613,7 @@ export function answerQuestion(question: string, ctx: AnswerContext = {}): Answe
   const personal = (what: Personal, q: string, subject?: Subject): Answer | null => {
     const r = personalReply(what, q, subject, ctx);
     return r && make({
-      kind: 'cycle', text: r.text, basis: r.basis, next: r.next ?? [], reword: r.reword ?? false, showMedicalNote: true,
+      kind: 'cycle', about: { kind: 'personal', what, asked: q, subject }, text: r.text, basis: r.basis, next: r.next ?? [], reword: r.reword ?? false, showMedicalNote: true,
       thread: { article: r.article, intent: what, subject, declined: before.declined },
     });
   };
@@ -596,7 +622,7 @@ export function answerQuestion(question: string, ctx: AnswerContext = {}): Answe
   let intent: Intent = classify(asked);
 
   // "What about last month?" or "and headaches?" carries on from the last question
-  const more = /^(and|what about|how about|paano (naman )?(ang|yung))\b/i.test(asked) || wordsOf(asked).length <= 2;
+  const more = /^(and|what about|how about|paano (naman )?(ang|yung)|eh|e|at)\b/i.test(asked) || wordsOf(asked).length <= 2;
   if (more && (intent.kind === 'health' || intent.kind === 'personal')) {
     const subject = subjectIn(asked) ?? undefined;
     const time = rangeIn(asked, ctx.periods ?? [], ctx.today ?? ctx.view?.today ?? '2000-01-01');
@@ -607,14 +633,14 @@ export function answerQuestion(question: string, ctx: AnswerContext = {}): Answe
   switch (intent.kind) {
     case 'social': {
       const r = socialReply(intent.what, ctx);
-      return make({ kind: 'social', text: r.text, next: r.next });
+      return make({ kind: 'social', about: intent, text: r.text, next: r.next });
     }
     case 'app': {
       const r = APP_HELP[intent.what];
-      return make({ kind: 'app', text: r.text, next: r.next, basis: ['app'], thread: { declined: before.declined } });
+      return make({ kind: 'app', about: intent, text: r.text, next: r.next, basis: ['app'], thread: { declined: before.declined } });
     }
     case 'off_topic':
-      return make({ kind: 'off_topic', text: declineText(intent.what, before.declined), thread: { ...before, declined: before.declined + 1 } });
+      return make({ kind: 'off_topic', about: { kind: 'off_topic', what: intent.what, times: before.declined }, text: declineText(intent.what, before.declined), thread: { ...before, declined: before.declined + 1 } });
     case 'personal': {
       const a = personal(intent.what, asked, intent.subject);
       if (a) return a;
@@ -634,7 +660,7 @@ export function answerQuestion(question: string, ctx: AnswerContext = {}): Answe
         if (related) return libraryAnswer(related, related.title);
       }
       return make({
-        kind: 'clarify', next: ['Why do I get cramps?', 'When is my next period?', 'What can this app do?'],
+        kind: 'clarify', about: { kind: 'clarify' }, next: ['Why do I get cramps?', 'When is my next period?', 'What can this app do?'],
         text: 'I want to be sure I understand. Could you tell me a little more: is it about a symptom you are having, your period dates, or something you logged?',
       });
     }
@@ -642,7 +668,7 @@ export function answerQuestion(question: string, ctx: AnswerContext = {}): Answe
 
   // 3. The library
   if (!isOnTopic(asked)) {
-    return make({ kind: 'off_topic', text: declineText(null, before.declined), thread: { ...before, declined: before.declined + 1 } });
+    return make({ kind: 'off_topic', about: { kind: 'off_topic', what: null, times: before.declined }, text: declineText(null, before.declined), thread: { ...before, declined: before.declined + 1 } });
   }
   const long = directTopic(asked) ? null : /\b(period|bleed\w*|mens|regla|dinudugo)\b.*?\b(\d+) (?:days?|araw)\b/i.exec(asked)
     ?? /(\b)(\d+) (?:days?|araw)\b.*?\b(?:period|bleed\w*|mens|regla|dinudugo)\b/i.exec(asked);
@@ -651,7 +677,7 @@ export function answerQuestion(question: string, ctx: AnswerContext = {}): Answe
   const article = hit ?? ARTICLES.find((a) => a.id === nearest);
   if (article) return libraryAnswer(article, asked);
   return make({
-    kind: 'unknown', showMedicalNote: true, next: ['What are the phases of a cycle?', 'When should I see a doctor?'],
+    kind: 'unknown', about: { kind: 'unknown' }, showMedicalNote: true, next: ['What are the phases of a cycle?', 'When should I see a doctor?'],
     text:
       'That is a fair question, but I do not have a topic covering it yet. A healthcare professional is the right place ' +
       'to ask about anything specific to your body. I can explain how cycles work, common symptoms, or what you have logged.',

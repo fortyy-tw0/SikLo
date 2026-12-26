@@ -6,6 +6,7 @@ import { estimateUnsuitable } from '@lib/context';
 import { buildCycleView, type CycleView } from '@lib/cycleView';
 import { byId, esc, todayIso } from '@lib/dom';
 import { ASSISTANT } from '@lib/features';
+import { BASIS_FIL, OWN_LOGS_FIL, SOURCE_LABEL_FIL } from '@lib/filipino';
 import { findSavedModel, mayReword, modelStatus, reword, startModel } from '@lib/localModel';
 import { buildMemory, type Memory } from '@lib/memory';
 import { redirect } from '@lib/router';
@@ -74,16 +75,35 @@ export default function mount(signal: AbortSignal): void {
   };
 
   function addSikLo(answer: Answer, question = ''): void {
-    const labels = answer.crisis ? '' : answer.basis.map((b) => `<span class="${b}">${BASIS[b]}</span>`).join('');
+    const fil = answer.lang === 'fil';
+    const labels = answer.crisis ? '' : answer.basis.map((b) => `<span class="${b}">${(fil ? BASIS_FIL : BASIS)[b]}</span>`).join('');
     const el = make(`msg siklo${answer.crisis ? ' crisis' : ''}`,
       (labels ? `<div class="basis">${labels}</div>` : '')
-      + `<div class="said">${esc(answer.text)}</div>`
-      + (answer.crisis ? `<div class="call">${HOTLINES.filter((h) => answer.text.includes(h.numbers[0])).map((h) => `<a href="tel:${h.numbers[0].replace(/-/g, '')}">Call ${esc(h.numbers[0])}</a>`).join('')}</div>` : '')
-      + (answer.personal.length ? `<div class="mine"><b>From your own logs</b>${answer.personal.map((l) => `<p>${esc(l)}</p>`).join('')}</div>` : '')
-      + (answer.sources.length ? `<p class="src">${esc(answer.sources.join(' · '))}. ${esc(SOURCE_LABEL)}</p>` : ''));
+      + `<div class="said"${fil ? ' lang="fil"' : ''}>${esc(answer.text)}</div>`
+      + (answer.crisis ? `<div class="call">${HOTLINES.filter((h) => answer.text.includes(h.numbers[0])).map((h) => `<a href="tel:${h.numbers[0].replace(/-/g, '')}">${fil ? 'Tawagan ang' : 'Call'} ${esc(h.numbers[0])}</a>`).join('')}</div>` : '')
+      + (answer.personal.length ? `<div class="mine"><b>${fil ? OWN_LOGS_FIL : 'From your own logs'}</b>${answer.personal.map((l) => `<p>${esc(l)}</p>`).join('')}</div>` : '')
+      + (answer.sources.length ? `<p class="src">${esc(answer.sources.join(' · '))}. ${esc(fil ? SOURCE_LABEL_FIL : SOURCE_LABEL)}</p>` : ''));
     if (question && mayReword(answer) && ['saved', 'ready', 'failed'].includes(modelStatus())) el.append(againButton(el, question, answer));
+    if (answer.english && !answer.crisis) el.append(englishButton(el, answer.text, answer.english));
     add(el);
     if (answer.next.length && !answer.crisis) add(chips(answer.next));
+  }
+
+  /** Swaps a Filipino answer with the same answer in English, and back. */
+  function englishButton(el: HTMLElement, filipino: string, english: string): HTMLElement {
+    const b = document.createElement('button');
+    b.className = 'again';
+    b.type = 'button';
+    b.textContent = 'Read in English';
+    let shown: 'fil' | 'en' = 'fil';
+    b.addEventListener('click', () => {
+      shown = shown === 'fil' ? 'en' : 'fil';
+      const said = el.querySelector<HTMLElement>('.said')!;
+      said.textContent = shown === 'fil' ? filipino : english;
+      said.lang = shown;
+      b.textContent = shown === 'fil' ? 'Read in English' : 'Basahin sa Filipino';
+    });
+    return b;
   }
 
   /** The full answer is already there; this offers it in other words. */
@@ -143,7 +163,7 @@ export default function mount(signal: AbortSignal): void {
     // A long answer is read from its first line, with the question above it
     const you = [...list.querySelectorAll<HTMLElement>('.msg.you')].at(-1)!;
     list.scrollTop = Math.min(list.scrollHeight, you.offsetTop - list.offsetTop - 12);
-    if (spoken) speak(answer.text);
+    if (spoken) speak(answer.text, answer.lang);
     busy = false;
   }
 
@@ -193,7 +213,7 @@ export default function mount(signal: AbortSignal): void {
     const learned = memory?.patterns.length
       ? ` I found ${memory.patterns.length} pattern${memory.patterns.length === 1 ? '' : 's'} in your logs so far.` : '';
     const hello = make('msg siklo');
-    hello.textContent = `${name}Ask me about your cycle, symptoms or anything you have logged.${learned}`;
+    hello.textContent = `${name}Ask me about your cycle, symptoms or anything you have logged, in English, Filipino or Taglish.${learned}`;
     add(hello);
     add(chips(SUGGESTIONS));
     list.scrollTop = 0;
