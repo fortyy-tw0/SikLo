@@ -1,7 +1,6 @@
 // Ask SikLo: the on-device assistant. The answer engine (lib/assistant.ts) replies
 // at once from the person's own records and the health library. Where a model file
 // has been added, an answer can also be said another way (lib/localModel.ts).
-import { platform } from '@lib/native';
 import { answerQuestion, MEDICAL_NOTE, SOURCE_LABEL, SUGGESTIONS, type Answer, type Basis, type Thread } from '@lib/assistant';
 import { estimateUnsuitable } from '@lib/context';
 import { buildCycleView, type CycleView } from '@lib/cycleView';
@@ -170,14 +169,6 @@ export default function mount(signal: AbortSignal): void {
   };
   vv?.addEventListener('resize', () => fitKeyboard(vv.height, window.innerHeight), { signal });
   input.addEventListener('blur', () => { root.classList.remove('typing'); root.style.removeProperty('--vh'); });
-  // After the keyboard closes, Android's screen reader can keep the tab bar as hidden.
-  // Putting the same bar back in place makes it look again.
-  vv?.addEventListener('resize', () => {
-    const bar = document.querySelector('nav.tabbar');
-    if (platform() === 'android' && !root.classList.contains('typing') && !bar?.contains(document.activeElement)) {
-      setTimeout(() => { if (bar?.isConnected && !signal.aborted) bar.parentNode!.append(bar); }, 300);
-    }
-  }, { signal });
   window.addEventListener('orientationchange', () => { full = 0; }, { signal });
   signal.addEventListener('abort', () => { root.classList.remove('typing'); root.style.removeProperty('--vh'); });
   input.addEventListener('keydown', (e) => {
