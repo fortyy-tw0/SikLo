@@ -22,3 +22,6 @@ applyTheme();
 // Browsers with view transitions (Chrome, Edge, Safari 18+) slide between screens
 // themselves; shared.css then skips the fallback entrance animation.
 if ('startViewTransition' in document) root.classList.add('vt');
+
+// Hover styles are for a mouse; see hoverOnly in build.mjs
+if (matchMedia('(hover: hover)').matches) root.classList.add('can-hover');

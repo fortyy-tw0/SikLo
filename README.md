@@ -73,18 +73,20 @@ language — cycles outside the typical range, variation of more than a week,
 periods longer than seven days, bleeding after sex — and says what to raise at a
 check-up. It never says what a pattern means, because that is a clinician's job.
 
-**Answers questions, offline** *(turned off for now).* Ask SikLo explains how
-cycles work, what common symptoms are, and what your own log shows, drawing on
-a library of short health summaries written for this app. You can type, or say
-"Hey SikLo" and ask out loud. It answers questions about periods and
-reproductive health and declines everything else, rather than reaching for the
-nearest article.
+**Answers questions, offline.** Ask SikLo explains how cycles work, what common
+symptoms are, and what your own log shows. Dates and averages are calculated,
+never guessed, and each answer is labelled: from your records, an estimate, or
+general information. The general part comes from a library of short summaries
+written for this app. Sports, coding and the like get a short, polite no. When
+nothing has been logged, it says so instead of making something up. Chats are
+not saved.
 
-The whole screen is switched off while the model side is worked out, so the
-app currently ships with four tabs and no assistant. Nothing has been removed:
-`ASSISTANT` in `lib/features.ts` brings back the tab, the screen and the link
-to it from Insights, and `FULL_AI` in `lib/localModel.ts` separately controls
-the on-device model that rewords library answers.
+**Extra wording, if you want it.** On the website, on devices with enough
+memory, you can add a language model (Qwen3 1.7B, a 1.1 GB file) that runs on
+the device and can say an answer another way. It never answers by itself: its
+wording is checked against the original, and dropped if it adds a number, a
+claim or advice. Everything works without it. It is not offered on iPhone or in
+the Android app.
 
 **Learns your patterns, without learning about you.** The more you log, the more
 of an answer comes from your own record: how long your cycles run, which
@@ -93,7 +95,7 @@ usually last. Those patterns are worked out on the device each time, from your
 logs alone, and are shown with how confident they are. Nothing about you is
 uploaded, and nothing is used to train anything.
 
-**Works without a connection.** Once loaded, SikLo keeps working on a bus, in a
+**Works without a connection.** After the first visit, SikLo opens and works on a bus, in a
 barangay with no signal, or on a phone with no load. Nothing it does requires
 the internet.
 
@@ -118,18 +120,17 @@ numbers: the NCMH Crisis Hotline on 1553, 0919-057-1553 or 0917-899-8727, and
 
 ## Using it
 
-Open the link, tap **Start privately**, and answer five short steps: what to
+Open the link, tap **Get started**, and answer five short steps: what to
 call you, your birthday, how your cycles usually feel, any context you want to
 add, and the dates of recent periods. Only the last of these does much work, and
 every optional question can be skipped. Nothing is written to your device until
 you tap **Save**.
 
 After that the tabs are: **Today** for where you are now, **Calendar** for the
-month, **Insights** for patterns, and **Profile** to edit your dates, switch
-between light and dark, or delete everything. (A fifth tab, **Ask SikLo**, sits
-in the middle when the assistant is switched on.)
+month, **Ask** for questions, **Insights** for patterns, and **Profile** to edit
+your dates, switch between light and dark, or delete everything.
 
-To stop using it, open Profile and tap **Delete my data from this device**. That
+To stop using it, open Profile and tap **Delete my data**. That
 is the whole process: there is no account to close, because there was never one
 to open.
 
@@ -140,15 +141,43 @@ npm install
 npm run dev            # http://localhost:8000
 npm run build          # production build into dist/
 npm run typecheck      # strict TypeScript
-npm test               # 106 checks: prediction, calendar, insights, safety, assistant, patterns
+npm test               # 177 checks: prediction, calendar, insights, safety, assistant, patterns
 npm run knowledge      # rebuild the health library (Python 3 + SQLite)
-npm run knowledge:test # 55 checks on the library and the topic rules
+npm run knowledge:test # 65 checks on the library and the topic rules
 ```
 
 The app itself is TypeScript throughout, no framework, built with esbuild into a
 single page and deployed on Vercel. The cycle prediction engine is copied
 byte-for-byte from the `backend` branch's `siklo-backend-ts`, so this app and
 the React Native app give the same answer for the same dates.
+
+### The Android and iPhone apps
+
+`android/` and `ios/` wrap the same app with Capacitor. They need Node 24.
+
+```bash
+npm run app:android    # builds, then opens Android Studio
+npm run app:ios        # builds, then opens Xcode (Mac only)
+```
+
+How the assistant was tested, and the model's details, are in
+`docs/assistant-report.md`. The full guide, from setup to the stores, is in `docs/phone-apps.md`. Run one of
+these again after changing anything in `pages/` or `lib/`. Each push
+also builds both apps on GitHub and uses them on an Android emulator in airplane
+mode and on an iPhone simulator (`.github/workflows/simulators.yml`, steps in
+`.maestro/siklo.yaml`). Screenshots are attached to the run.
+
+### What protects your records, and what does not
+
+- Records are not sent anywhere. The Android app does not have the internet
+  permission, so Android itself blocks it. The website only allows its own files
+  and the model download.
+- Records are **not encrypted by SikLo**. Anyone who can unlock the device and
+  open the app can read them. There is no app lock yet.
+- There is no export or restore. Losing the device loses the records. Android
+  leaves them out of cloud backups; an iPhone backup includes them.
+- The library has 99 topics and **none has been medically reviewed yet**. That
+  should happen before the app is offered to the public.
 
 **The knowledge behind Ask SikLo is built in Python and SQL.** `backend/` holds
 the health library as plain Markdown, a SQLite schema with a full-text index,

@@ -4,8 +4,8 @@
   *{box-sizing:border-box;margin:0;padding:0}
   button{font:inherit;cursor:pointer;border:0}
 
-  .screen{width:390px;min-height:calc(100dvh / var(--z,1));margin:0 auto;background:var(--white);
-    padding:28px 22px 28px;display:flex;flex-direction:column}
+  .screen{width:390px;min-height:calc(100dvh / var(--z,1));margin:0 auto;background:var(--bg);
+    padding:calc(20px + env(safe-area-inset-top,0px)) 22px calc(18px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column}
 
   /* Top bar */
   .top{display:flex;justify-content:space-between;align-items:center}
@@ -13,24 +13,13 @@
   .logo .mk{width:32px;height:32px}
   .logo .wm{height:30px;width:auto}
 
-  /* Hero copy */
-  .hero{text-align:center;margin-bottom:28px}
-  h1{font-size:30px;font-weight:700;letter-spacing:-.6px;line-height:1.2}
-  .lead{font-size:15px;line-height:1.6;color:var(--body);margin:12px auto 0;max-width:310px}
-
-  /* Illustration */
-  
-
-  /* Info card */
-  .card{border:1px solid var(--line);border-radius:20px;padding:18px 18px 16px}
-  .card .head{display:flex;align-items:center;gap:10px}
-  .card .ic{width:32px;height:32px;border-radius:10px;background:var(--purple-100);color:var(--purple-700);display:grid;place-items:center;flex:none}
-  .card .ic svg{width:16px;height:16px}
-  .card h2{font-size:16px;font-weight:700}
-  .card p{font-size:13.5px;line-height:1.55;color:var(--body);margin-top:10px}
-  .card ul{list-style:none;margin-top:12px;display:flex;flex-direction:column;gap:7px}
-  .card li{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:var(--body);line-height:1.45}
-  .card li svg{flex:none;width:14px;height:14px;margin-top:2px;color:var(--purple-700)}
+  .hero{text-align:center}
+  .art{width:172px;height:172px}
+  h1{font-size:32px;font-weight:800;letter-spacing:-1px;line-height:1.15;margin-top:22px}
+  .lead{font-size:16px;line-height:1.55;color:var(--body);margin:11px auto 0;max-width:300px}
+  .points{list-style:none;width:max-content;margin:24px auto 0;display:flex;flex-direction:column;gap:9px}
+  .points li{display:flex;gap:10px;align-items:center;font-size:14.5px;font-weight:600}
+  .points svg{flex:none;width:18px;height:18px;color:var(--fertile)}
 
   .spacer{flex:1;min-height:20px}
 
@@ -55,28 +44,30 @@
   <div class="spacer"></div>
 
   <div class="hero">
-  <h1>A little space for you.</h1>
-  <p class="lead">Track what you notice. Find clear information. Your cycle is a sign of your overall health, and knowing it helps you notice changes early.</p>
+    <svg class="art" viewBox="0 0 220 220" aria-hidden="true">
+      <circle cx="110" cy="110" r="92" fill="none" stroke="var(--purple-100)" stroke-width="18"/>
+      <circle cx="110" cy="110" r="92" fill="none" stroke="var(--period)" stroke-width="18" stroke-linecap="round" pathLength="28" stroke-dasharray="4 28" transform="rotate(-84 110 110)"/>
+      <circle cx="110" cy="110" r="92" fill="none" stroke="var(--fertile)" stroke-width="18" stroke-linecap="round" pathLength="28" stroke-dasharray="4.6 28" transform="rotate(38 110 110)"/>
+      <g transform="translate(47 41) scale(.246)" fill="var(--button)" stroke="var(--button)" stroke-width="10" stroke-linejoin="round"><path d="M182 410C164 348 180 292 216 264C196 246 188 216 196 190L194 124L238 160Q256 154 274 160L318 124L316 190C324 216 316 246 296 264C332 292 348 348 330 410Q256 422 182 410Z"/><path d="M322 402C384 406 400 350 366 316" fill="none" stroke-width="26" stroke-linecap="round"/></g>
+    </svg>
+    <h1>Know your cycle.<br>Keep it yours.</h1>
+    <p class="lead">Log what you notice, see what is coming, and ask questions in private.</p>
   </div>
 
-  <section class="card">
-    <div class="head">
-      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z"/></svg></div>
-      <h2>A local profile, not an account</h2>
-    </div>
-    <ul>
-      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>No email, phone number or login.</li>
-    </ul>
-  </section>
+  <ul class="points">
+    <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>No email, phone number or login</li>
+    <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Works without internet</li>
+    <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Your records stay on this device</li>
+  </ul>
 
   <div class="spacer"></div>
 
   <button class="cta" id="startBtn">
-    Start privately
+    Get started
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
   </button>
   <button class="resume" type="button" id="resumeBtn" hidden>Open my saved profile</button>
-  <p class="foot">Five short steps. Optional questions can be skipped.<br>Changes persist only when you choose Save.</p>
+  <p class="foot">Five short steps. You can skip most of them.</p>
   <div class="appearance"><button class="theme-switch" id="themeSwitch"></button></div>
 
 </main>

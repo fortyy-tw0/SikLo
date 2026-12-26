@@ -95,16 +95,20 @@ export default function mount(_signal: AbortSignal): void {
       el.innerHTML = `
         <div class="row"><b>Period ${i + 1}</b>${rows.length > 1 ? '<button class="rm" type="button">Remove</button>' : ''}</div>
         <div class="pair">
-          <div><label for="s${i}">Started</label><input id="s${i}" type="date" max="${today}" ${dob ? `min="${dob}"` : ''} value="${r.start_date}"></div>
-          <div><label for="e${i}">Ended <span>· optional</span></label><input id="e${i}" type="date" max="${today}" value="${r.end_date}"></div>
+          <div><label for="s${i}">Started</label><div class="date${r.start_date ? '' : ' none'}"><input id="s${i}" type="date" max="${today}" ${dob ? `min="${dob}"` : ''} value="${r.start_date}"></div></div>
+          <div><label for="e${i}">Ended <span>· optional</span></label><div class="date${r.end_date ? '' : ' none'}"><input id="e${i}" type="date" max="${today}" value="${r.end_date}"></div></div>
         </div>
         <p class="perr" aria-live="polite"></p>`;
       el.querySelector<HTMLInputElement>(`#s${i}`)!.addEventListener('change', (e) => {
-        r.start_date = (e.target as HTMLInputElement).value;
+        const input = e.target as HTMLInputElement;
+        r.start_date = input.value;
+        input.parentElement!.classList.toggle('none', !input.value);
         refresh();
       });
       el.querySelector<HTMLInputElement>(`#e${i}`)!.addEventListener('change', (e) => {
-        r.end_date = (e.target as HTMLInputElement).value;
+        const input = e.target as HTMLInputElement;
+        r.end_date = input.value;
+        input.parentElement!.classList.toggle('none', !input.value);
         refresh();
       });
       el.querySelector('.rm')?.addEventListener('click', () => {

@@ -1,0 +1,107 @@
+# Builds the Android and iPhone apps and uses each one on a simulator.
+# Screenshots, a recording and the Android test app are kept with each run.
+name: Simulators
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths-ignore: ['**.md', 'backend/**']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: simulators-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  MAESTRO_CLI_NO_ANALYTICS: '1'
+  MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: npm ci && npm run app:sync
+      - name: Build the app
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+      - name: Check it asks for no internet access
+        run: |
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          "$AAPT" dump permissions "$APK"
+          ! "$AAPT" dump permissions "$APK" | grep -q 'android.permission.INTERNET'
+      - name: Get the screen driver
+        run: |
+          curl -fsSL https://github.com/mobile-dev-inc/maestro/releases/latest/download/maestro.zip -o /tmp/m.zip
+          unzip -q /tmp/m.zip -d "$HOME" && echo "$HOME/maestro/bin" >> "$GITHUB_PATH"
+      - name: Allow hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Use it on an Android emulator, in airplane mode
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: true
+          script: bash .github/scripts/android.sh
+      - name: Print the screenshots
+        if: always()
+        run: |
+          python3 -m venv /tmp/v && /tmp/v/bin/pip -q install pillow
+          cat out/on-screen.txt 2>/dev/null || true
+          /tmp/v/bin/python .github/scripts/sheet.py out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: android, path: out/ }
+
+  iphone:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci && npm run app:sync
+      - name: Build the app
+        run: |
+          xcodebuild -version
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -40
+          test -d build/ios/Build/Products/Debug-iphonesimulator/App.app
+      - name: Get the screen driver
+        run: |
+          curl -fsSL https://github.com/mobile-dev-inc/maestro/releases/latest/download/maestro.zip -o /tmp/m.zip
+          unzip -q /tmp/m.zip -d "$HOME" && echo "$HOME/maestro/bin" >> "$GITHUB_PATH"
+      - name: Use it on an iPhone simulator
+        run: bash .github/scripts/iphone.sh
+      - name: Print the screenshots
+        if: always()
+        run: |
+          python3 -m venv /tmp/v && /tmp/v/bin/pip -q install pillow
+          cat out/on-screen.txt 2>/dev/null || true
+          /tmp/v/bin/python .github/scripts/sheet.py out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: iphone, path: out/ }

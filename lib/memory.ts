@@ -11,6 +11,7 @@
  * Pure: no DOM, no storage. Checked in memory.test.ts.
  */
 import { diffDays, parseDate } from './cycle';
+import { cycleRecords, UNNAMED, windowInHistory, type Window } from './history';
 import { averageCycle, averagePeriod, cycleDayOf, variation, type CycleView } from './cycleView';
 import type { DayEntry, IntimacyEntry } from './tracking';
 import type { Period } from './types';
@@ -48,7 +49,7 @@ const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const confidenceFor = (n: number): Confidence => (n >= 6 ? 'high' : n >= 3 ? 'medium' : 'low');
 
 /** Which part of a cycle a date falls in, for grouping symptoms. */
-export type Window = 'period' | 'after-period' | 'mid-cycle' | 'before-period';
+export type { Window };
 
 export function windowFor(view: CycleView, date: string): Window | null {
   const day = cycleDayOf(view.cycleStart, date);
@@ -62,24 +63,19 @@ export function windowFor(view: CycleView, date: string): Window | null {
   return 'after-period';
 }
 
-const WINDOW_WORDS: Record<Window, string> = {
+export const WINDOW_WORDS: Record<Window, string> = {
   period: 'during your period',
   'after-period': 'in the days after your period',
   'mid-cycle': 'around the middle of your cycle',
   'before-period': 'in the days before your period',
 };
 
-/** Which cycle a date belongs to, by its period start, for counting per cycle. */
-function cycleOf(periods: readonly Period[], date: string): string | null {
-  const starts = periods.filter((p) => p.kind !== 'spotting').map((p) => p.start_date).sort();
-  let found: string | null = null;
-  for (const start of starts) if (start <= date) found = start;
-  return found;
-}
-
 export function buildMemory(input: MemoryInput): Memory {
   const { view, entries, periods } = input;
   const dates = Object.keys(entries).sort();
+  const cycles = cycleRecords(periods, input.today);
+  // Placed inside the cycle each day really belonged to, not just the current one
+  const placed = (date: string) => windowInHistory(cycles, view, date);
   const patterns: Pattern[] = [];
 
   // ---------- Rhythm ----------
@@ -110,9 +106,10 @@ export function buildMemory(input: MemoryInput): Memory {
   const bySymptom = new Map<string, { total: number; windows: Map<Window, number>; cycles: Set<string> }>();
   for (const date of dates) {
     const entry = entries[date];
-    const window = view ? windowFor(view, date) : null;
-    const cycle = cycleOf(periods, date);
+    const window = placed(date);
+    const cycle = cycles.filter((c) => c.start <= date).at(-1)?.start ?? null;
     for (const symptom of entry.symptoms) {
+      if (symptom === UNNAMED) continue;
       const seen = bySymptom.get(symptom) ?? { total: 0, windows: new Map(), cycles: new Set() };
       seen.total += 1;
       if (window) seen.windows.set(window, (seen.windows.get(window) ?? 0) + 1);
@@ -123,7 +120,7 @@ export function buildMemory(input: MemoryInput): Memory {
   for (const [symptom, seen] of [...bySymptom.entries()].sort((a, b) => b[1].total - a[1].total).slice(0, 3)) {
     if (seen.total < 2) continue;
     const top = [...seen.windows.entries()].sort((a, b) => b[1] - a[1])[0];
-    const where = top && top[1] >= 2 ? ` Most often ${WINDOW_WORDS[top[0]]}.` : '';
+    const where = top && top[1] >= 2 && top[1] > seen.total / 2 ? ` Most often ${WINDOW_WORDS[top[0]]}.` : '';
     patterns.push({
       key: `symptom_${symptom.toLowerCase().replace(/\s+/g, '_')}`,
       summary: `You have logged ${symptom.toLowerCase()} on ${plural(seen.total, 'day')}` +
@@ -136,8 +133,8 @@ export function buildMemory(input: MemoryInput): Memory {
   // ---------- Mood ----------
   const lowMoods = new Set(['Low', 'Irritable', 'Anxious', 'Tearful']);
   const moodDays = dates.filter((d) => entries[d].moods.some((m) => lowMoods.has(m)));
-  if (moodDays.length >= 2 && view) {
-    const before = moodDays.filter((d) => windowFor(view, d) === 'before-period').length;
+  if (moodDays.length >= 2) {
+    const before = moodDays.filter((d) => placed(d) === 'before-period').length;
     if (before >= 2) {
       patterns.push({
         key: 'mood_before_period',
@@ -156,6 +153,16 @@ export function buildMemory(input: MemoryInput): Memory {
       summary: `You have recorded heavy flow on ${plural(heavy.length, 'day')}.`,
       confidence: confidenceFor(heavy.length),
       basedOn: heavy.length,
+    });
+  }
+
+  const severe = dates.filter((d) => entries[d].pain === 'severe');
+  if (severe.length >= 2) {
+    patterns.push({
+      key: 'severe_pain',
+      summary: `You have recorded severe pain on ${plural(severe.length, 'day')}. That is worth raising with a healthcare professional.`,
+      confidence: confidenceFor(severe.length),
+      basedOn: severe.length,
     });
   }
 

@@ -1,5 +1,5 @@
 # Severe mood changes before periods (PMDD)
 
-keywords: pmdd, severe mood, depressed, depression, hopeless, panic, rage, before period, premenstrual dysphoric, sobrang lungkot
+keywords: pmdd, severe mood, depressed, depression, hopeless, panic, rage, premenstrual dysphoric, sobrang lungkot
 
-Some people have very strong mood symptoms in the week or two before their period, such as deep sadness, anxiety, irritability, or feeling out of control, that ease once the period starts. When this seriously affects daily life, it may be PMDD, which is treatable. Tracking your mood alongside your cycle helps a healthcare professional understand the pattern. If you ever have thoughts of hurting yourself, please reach out for help right away.
+Some people have very strong mood symptoms in the week or two before their period, such as deep sadness, anxiety, irritability, or feeling out of control, that ease once the period starts. When this seriously affects daily life, it may be PMDD, which is treatable. Tracking your mood alongside your cycle helps a healthcare professional understand the pattern. If you ever have thoughts of hurting yourself, please reach out right away: call the NCMH Crisis Hotline on 1553, or 911 if you are in danger.

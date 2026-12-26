@@ -73,7 +73,7 @@ siklo_knowledge/
   search.py              Scoring a question against the library (reference)
   export.py              Writing lib/library/articles.ts for the web app
   build.py               The command above
-tests/                   55 checks over the rules, the gate and the export
+tests/                   65 checks over the rules, the gate and the export
 ```
 
 The same schema is used by the FastAPI service on the `backend` branch, so the

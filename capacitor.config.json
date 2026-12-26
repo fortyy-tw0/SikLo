@@ -1,0 +1,15 @@
+{
+  "appId": "ph.siklo.app",
+  "appName": "SikLo",
+  "webDir": "dist",
+  "backgroundColor": "#FBF9FE",
+  "loggingBehavior": "none",
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "ios": {
+    "contentInset": "never",
+    "webContentsDebuggingEnabled": false
+  }
+}

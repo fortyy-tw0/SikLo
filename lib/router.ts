@@ -80,6 +80,9 @@ function show(id: ScreenId, dir: Direction): void {
   }, 250);
 }
 
+/** True on Today or the start screen, where Back leaves the app. */
+export const atRoot = (): boolean => !current || current.id === 'home' || current.id === 'index' || !entry()?.prev;
+
 /** Go to a screen. Going back to the screen we came from uses browser history, so Back/Forward stay in step. */
 export function navigate(id: ScreenId, dir: Direction): void {
   const here = entry();
@@ -100,9 +103,9 @@ export function redirect(id: ScreenId): void {
   }, 0);
 }
 
-/** Show the screen for this history entry (the start screen on a first visit) and follow Back/Forward. */
-export function start(): void {
-  const initial = entry()?.screen ?? 'index';
+/** Show the screen for this history entry (`first` on a new visit) and follow Back/Forward. */
+export function start(first: ScreenId = 'index'): void {
+  const initial = entry()?.screen ?? first;
   history.replaceState({ screen: initial, prev: entry()?.prev ?? null } satisfies Entry, '', '/');
   show(initial, 'forward');
 
@@ -115,7 +118,7 @@ export function start(): void {
   });
 
   window.addEventListener('popstate', () => {
-    const target = entry()?.screen ?? 'index';
+    const target = entry()?.screen ?? first;
     const dir: Direction = current && ORDER.indexOf(target) < ORDER.indexOf(current.id) ? 'back' : 'forward';
     show(target, dir);
   });

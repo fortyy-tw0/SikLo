@@ -1,0 +1,102 @@
+# Uses the installed app the way a person would, on a real Android or iPhone
+# simulator: set up, start a period, log a symptom, ask questions, close and
+# reopen, then delete everything. The dates it enters are its own test entries.
+appId: ph.siklo.app
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil: { visible: "Know your cycle.*", timeout: 60000 }
+- waitForAnimationToEnd
+- takeScreenshot: 01-welcome
+- tapOn: "Get started.*"
+- extendedWaitUntil: { visible: "What should we call you.*", timeout: 15000 }
+- tapOn: "Skip"
+- extendedWaitUntil: { visible: "When is your birthday.*", timeout: 15000 }
+- tapOn: "Month.*"
+- tapOn: "May"
+- tapOn: "Day.*"
+- tapOn: "4"
+- tapOn: "Year.*"
+- scrollUntilVisible: { element: "2005", direction: DOWN, timeout: 60000 }
+- tapOn: "2005"
+- extendedWaitUntil: { visible: ".*you are [0-9]+.*", timeout: 10000 }
+- takeScreenshot: 02-birthday
+- tapOn: "Continue.*"
+- extendedWaitUntil: { visible: "How would you describe.*", timeout: 15000 }
+- tapOn: "Regular.*"
+- tapOn: "Continue.*"
+- extendedWaitUntil: { visible: "Your context.*", timeout: 15000 }
+- tapOn: "Skip"
+- extendedWaitUntil: { visible: "Your dates.*", timeout: 15000 }
+- takeScreenshot: 03-dates
+- tapOn: "Save"
+- extendedWaitUntil: { visible: "My period started", timeout: 15000 }
+- waitForAnimationToEnd
+- takeScreenshot: 04-today-empty
+- tapOn: "My period started"
+- tapOn: "Yesterday.*"
+- extendedWaitUntil: { visible: "Day 2 of your period.*", timeout: 15000 }
+- takeScreenshot: 05-today-period
+- scrollUntilVisible: { element: "Symptoms", direction: DOWN, centerElement: true }
+- tapOn: "Symptoms"
+- tapOn: "Cramps"
+- takeScreenshot: 06-log
+- tapOn: "Save"
+- tapOn: "Calendar"
+- extendedWaitUntil: { visible: "Solid days are recorded.*", timeout: 15000 }
+- takeScreenshot: 07-calendar
+- tapOn: "Ask"
+- extendedWaitUntil: { visible: "Ask SikLo", timeout: 15000 }
+- tapOn: "Ask about your cycle|Your question"
+- inputText: "Why do I get cramps?"
+# The heading stays in view while typing: the page must not slide up under the clock
+- extendedWaitUntil: { visible: "Works offline.*", timeout: 3000 }
+- takeScreenshot: 08-ask-typing
+- tapOn: "Send"
+- extendedWaitUntil: { visible: ".*uterus tightens.*", timeout: 15000 }
+- takeScreenshot: 09-ask-cramps
+- tapOn: "Ask about your cycle|Your question"
+- inputText: "When is my next period?"
+- tapOn: "Send"
+- waitForAnimationToEnd
+- takeScreenshot: 10-ask-next-period
+- tapOn: "Insights"
+- extendedWaitUntil: { visible: "What your logs suggest.*", timeout: 15000 }
+- takeScreenshot: 11-insights
+# Closed completely and opened again: the record is still there
+- stopApp
+- launchApp
+- extendedWaitUntil: { visible: "Day 2 of your period.*", timeout: 60000 }
+- waitForAnimationToEnd
+- takeScreenshot: 12-reopened
+- tapOn: "Profile"
+- extendedWaitUntil: { visible: "Everything here is kept on this device.*", timeout: 15000 }
+- waitForAnimationToEnd
+- takeScreenshot: 13-profile
+- scrollUntilVisible: { element: "Appearance.*", direction: DOWN, centerElement: true }
+- tapOn: "Appearance.*"
+- takeScreenshot: 14-dark
+- tapOn: "Today"
+- extendedWaitUntil: { visible: "Day 2 of your period.*", timeout: 15000 }
+- takeScreenshot: 15-dark-today
+# Android's own Back button: closes a sheet first, then returns to the last screen
+- runFlow:
+    when: { platform: Android }
+    commands:
+      - tapOn: "My period ended"
+      - extendedWaitUntil: { visible: "When was the last day.*", timeout: 15000 }
+      - back
+      - extendedWaitUntil: { notVisible: "When was the last day.*", timeout: 15000 }
+      - assertVisible: "Day 2 of your period.*"
+- tapOn: "Profile"
+- scrollUntilVisible: { element: "Delete my data.*", direction: DOWN, centerElement: true }
+- tapOn: "Delete my data.*"
+- extendedWaitUntil: { visible: "Delete everything.*", timeout: 15000 }
+- takeScreenshot: 16-delete
+- tapOn: { text: "Delete my data", index: 0 }
+- extendedWaitUntil: { visible: "Know your cycle.*", timeout: 15000 }
+# Deleted from both places it is kept, so it does not come back
+- stopApp
+- launchApp
+- extendedWaitUntil: { visible: "Know your cycle.*", timeout: 60000 }
+- takeScreenshot: 17-deleted

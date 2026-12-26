@@ -4,9 +4,10 @@
  *   draft -> sessionStorage. Answers while moving through setup; gone when the tab closes.
  *   saved -> localStorage. Written only by commit(), when the user taps Save on Step 4.
  *
- * Nothing here makes a network request. Unlike the phone app, browser storage
- * is not encrypted at rest.
+ * Nothing here makes a network request. This storage is not encrypted by SikLo,
+ * in the browser or in the phone apps; it relies on the device's own protection.
  */
+import { announceSave } from './saved';
 import { TRACKING_KEY } from './tracking';
 import type { Draft, OnboardingPayload, Period, Profile, SavedProfile } from './types';
 
@@ -35,6 +36,7 @@ function writeJson(s: Storage | null, key: string, value: unknown): boolean {
   if (!s) return false;
   try {
     s.setItem(key, JSON.stringify(value));
+    announceSave();
     return true;
   } catch {
     return false;
@@ -113,6 +115,7 @@ export function wipe(): void {
   storage('local')?.removeItem(SAVED_KEY);
   storage('local')?.removeItem(TRACKING_KEY);
   storage('session')?.removeItem(DRAFT_KEY);
+  announceSave();
 }
 
 export const MAX_NAME_LENGTH = 30;

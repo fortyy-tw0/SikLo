@@ -2,9 +2,13 @@
 // and letting the person log a period day or intercourse from any date.
 import { cycleDayOn, monthGrid, monthRange, type DayCell } from '@lib/calendar';
 import { estimateUnsuitable } from '@lib/context';
-import { parseDate } from '@lib/cycle';
+import { diffDays, parseDate } from '@lib/cycle';
 import { buildCycleView, type CycleView } from '@lib/cycleView';
 import { byId, esc, todayIso } from '@lib/dom';
+import { openLogSheet } from '@lib/logSheet';
+import { endPeriod, startPeriod, startProblem, START_PROBLEM_TEXT, STILL_GOING_DAYS } from '@lib/periodActions';
+import { redirect } from '@lib/router';
+import { closeSheet, confirmSheet, openSheet } from '@lib/sheet';
 import { load, savePeriods } from '@lib/store';
 import { mountTabbar } from '@lib/tabbar';
 import { toast } from '@lib/toast';
@@ -14,9 +18,9 @@ import {
 } from '@lib/tracking';
 import type { Period } from '@lib/types';
 
-export default function mount(signal: AbortSignal): void {
+export default function mount(_signal: AbortSignal): void {
   const saved = load();
-  if (!saved) { location.reload(); return; }
+  if (!saved) { redirect('index'); return; }
   mountTabbar(byId('tabbar'));
 
   const today = todayIso();
@@ -87,7 +91,7 @@ export default function mount(signal: AbortSignal): void {
     const thisMonth = shown[0] === now.getUTCFullYear() && shown[1] === now.getUTCMonth();
     byId('summaryHeading').textContent = thisMonth ? 'This month' : label;
     byId('monthStats').innerHTML = counts
-      .map(([k, v]) => `<div class="stat"><div class="v">${v}</div><div class="k">${k}</div></div>`).join('');
+      .map(([k, v]) => `<div class="card stat"><div class="v">${v}</div><div class="k">${k}</div></div>`).join('');
 
     const short = (iso: string) => parseDate(iso).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' });
     const rows = days.filter((c) => !c.future).reverse().flatMap((c) => {
@@ -144,17 +148,9 @@ export default function mount(signal: AbortSignal): void {
 
   // ---------- Day sheet ----------
   const sheet = byId('sheet');
-  const scrim = byId('scrim');
   let openDate: string | null = null;
 
-  const closeSheet = () => {
-    sheet.classList.remove('show');
-    scrim.classList.remove('show');
-    openDate = null;
-  };
-  scrim.addEventListener('click', closeSheet);
   byId('closeSheet').addEventListener('click', closeSheet);
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && openDate) closeSheet(); }, { signal });
 
   byId('grid').addEventListener('click', (e) => {
     const b = (e.target as Element).closest<HTMLElement>('[data-date]');
@@ -166,7 +162,7 @@ export default function mount(signal: AbortSignal): void {
     periods.find((p) => date >= p.start_date && date <= (p.end_date ?? p.start_date));
   /** A period that has been started but not ended, on or before this date. */
   const openPeriodBefore = (date: string) =>
-    periods.filter((p) => !p.end_date && p.start_date < date).sort((a, b) => (a.start_date < b.start_date ? 1 : -1))[0];
+    periods.filter((p) => !p.end_date && p.start_date < date && diffDays(parseDate(p.start_date), parseDate(date)) <= STILL_GOING_DAYS).sort((a, b) => (a.start_date < b.start_date ? 1 : -1))[0];
 
   function openDay(date: string): void {
     openDate = date;
@@ -193,8 +189,8 @@ export default function mount(signal: AbortSignal): void {
 
     renderActions(date, cell);
     byId('sheetPanel').innerHTML = '';
-    scrim.classList.add('show');
-    sheet.classList.add('show');
+    openSheet(sheet, () => { openDate = null; });
+    openDate = date;
   }
 
   // viewBox cropped to the heart itself, so it centres on the same line as the logged dot
@@ -204,6 +200,7 @@ export default function mount(signal: AbortSignal): void {
     drop: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
     stop: '<rect x="5" y="5" width="14" height="14" rx="3"/>',
     heart: '<path d="M12 20s-7-4.3-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.7-7 9-7 9z"/>',
+    note: '<rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 9h6M9 13h6M9 17h3"/>',
     trash: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
   };
 
@@ -216,6 +213,7 @@ export default function mount(signal: AbortSignal): void {
     if (future) {
       acts.push(`<button class="act" disabled><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON.drop}</svg></span>You can log this once the day arrives</button>`);
     } else if (cell.periodStart) {
+      if (!inPeriod?.end_date) acts.push(act('end-here', 'It also ended this day', ICON.stop));
       acts.push(act('remove', 'Remove this period', ICON.trash, true));
     } else if (inPeriod) {
       acts.push(act('end-here', 'End the period on this day', ICON.stop));
@@ -223,6 +221,7 @@ export default function mount(signal: AbortSignal): void {
       acts.push(act('start', 'Period started this day', ICON.drop));
       if (openBefore) acts.push(act('end', `End the period that started ${parseDate(openBefore.start_date).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' })}`, ICON.stop));
     }
+    if (!future) acts.push(act('log', cell.logs.length ? 'Edit symptoms and mood' : 'Log symptoms and mood', ICON.note));
     if (!future) acts.push(act('intimacy', cell.intimacy ? 'Edit intercourse log' : 'Log intercourse', ICON.heart));
     byId('sheetActs').innerHTML = acts.join('');
   }
@@ -237,14 +236,16 @@ export default function mount(signal: AbortSignal): void {
     const date = openDate;
     switch (b.dataset.act) {
       case 'start': {
-        periods = [...periods, { start_date: date, end_date: null, kind: 'period', end_state: 'unknown', flow_level: null }];
+        const problem = startProblem(periods, date, today);
+        if (problem) { toast(START_PROBLEM_TEXT[problem], 4200); break; }
+        periods = startPeriod(periods, date);
         commit(`Period start saved for ${parseDate(date).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' })}`);
         break;
       }
       case 'end': {
         const open = openPeriodBefore(date);
         if (open) {
-          periods = periods.map((p) => (p === open ? { ...p, end_date: date, end_state: 'ended' as const } : p));
+          periods = endPeriod(periods, open, date);
           commit('Period end saved');
         }
         break;
@@ -252,19 +253,25 @@ export default function mount(signal: AbortSignal): void {
       case 'end-here': {
         const p = periodOn(date);
         if (p) {
-          periods = periods.map((x) => (x === p ? { ...x, end_date: date, end_state: 'ended' as const } : x));
+          periods = endPeriod(periods, p, date);
           commit('Period end saved');
         }
         break;
       }
       case 'remove': {
         const p = periodOn(date);
-        if (p && confirm('Remove this period from your records?')) {
-          periods = periods.filter((x) => x !== p);
-          commit('Period removed');
-        }
+        if (!p) break;
+        void confirmSheet({ title: 'Remove this period?', body: 'Its dates are deleted from this device and your estimates will change. Symptoms you logged on those days stay.', yes: 'Remove period', no: 'Keep it' })
+          .then((yes) => {
+            if (!yes) return;
+            periods = periods.filter((x) => x !== p);
+            commit('Period removed');
+          });
         break;
       }
+      case 'log':
+        openLogSheet(date, () => render());
+        break;
       case 'intimacy':
         renderIntimacy(date);
         break;
@@ -297,7 +304,7 @@ export default function mount(signal: AbortSignal): void {
         <textarea id="intNote" maxlength="200" placeholder="Anything you want to remember">${esc(existing.note)}</textarea>
         <p class="note" id="intHint"></p>
         <button class="cta" type="button" id="saveInt">Save</button>
-        ${loadTracking().intimacy[date] ? '<button class="link" type="button" id="removeInt">Remove this entry</button>' : ''}
+        ${loadTracking().intimacy[date] ? '<button class="textlink" type="button" id="removeInt">Remove this entry</button>' : ''}
       </div>`;
 
     let protection: Protection | null = existing.protection;

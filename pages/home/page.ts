@@ -1,23 +1,23 @@
-// Today: cycle ring, key dates, confidence, daily log, phase + confirm ovulation, health flags, trends.
-import { diffDays, parseDate, startsNeeded } from '@lib/cycle';
-import {
-  averageCycle, averagePeriod, buildCycleView, dateOfDay, ringFor, TYPICAL_CYCLE, variation,
-  type CycleView, type Phase,
-} from '@lib/cycleView';
+// Today: cycle ring, key dates, confidence, daily log, period start and end, phase + confirm ovulation, health flags.
+// Cycle trends live on Insights.
+import { recordedPeriodDays, estimatedDays } from '@lib/calendar';
+import { addDays, diffDays, parseDate, startsNeeded, toISO } from '@lib/cycle';
+import { buildCycleView, dateOfDay, ringFor, type CycleView, type Phase } from '@lib/cycleView';
 import { byId, esc, todayIso } from '@lib/dom';
 import { estimateUnsuitable } from '@lib/context';
 import { greetingForThisVisit, withName } from '@lib/greeting';
-import { load, savedName } from '@lib/store';
+import { openLogSheet } from '@lib/logSheet';
+import { endPeriod, openPeriod, startPeriod, startProblem, todayAction } from '@lib/periodActions';
+import { addSheet, closeSheet as closeAnySheet, openSheet as showSheet } from '@lib/sheet';
+import { load, savedName, savePeriods } from '@lib/store';
 import { mountTabbar } from '@lib/tabbar';
 import { toast } from '@lib/toast';
-import {
-  describeEntry, emptyEntry, FLOW_OPTIONS, LOG_KINDS, loadTracking, loggedKinds, MOOD_OPTIONS,
-  saveTracking, SYMPTOM_OPTIONS, type LogKind, type OvulationSign,
-} from '@lib/tracking';
-import { redirect } from '@lib/router';
+import { describeEntry, LOG_KINDS, loadTracking, loggedKinds, saveTracking, type LogKind, type OvulationSign } from '@lib/tracking';
+import type { Period } from '@lib/types';
+import { navigate, redirect } from '@lib/router';
 
 /** Called by the router each time this screen is shown. */
-export default function mount(signal: AbortSignal): void {
+export default function mount(_signal: AbortSignal): void {
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const today = todayIso();
 
@@ -39,15 +39,7 @@ export default function mount(signal: AbortSignal): void {
     temp: { label: 'Temp', icon: '<path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/>' },
   };
 
-  /** What each Log today chip opens. */
-const LOG_SHEET: Record<LogKind, { title: string; hint: string }> = {
-  flow: { title: 'Flow today', hint: 'How heavy is the bleeding?' },
-  mood: { title: 'Mood today', hint: 'Pick any that fit. More than one is fine.' },
-  symptoms: { title: 'Symptoms today', hint: 'Pick anything you have noticed today.' },
-  temp: { title: 'Temperature today', hint: 'Your morning reading, if you take one.' },
-};
-
-const SIGNS: { key: OvulationSign; title: string; detail: string }[] = [
+  const SIGNS: { key: OvulationSign; title: string; detail: string }[] = [
     { key: 'lh', title: 'Positive ovulation test', detail: 'LH strip turned positive' },
     { key: 'bbt', title: 'Temperature rise', detail: 'Morning temp up ~0.2–0.5°C for 3 days' },
     { key: 'cm', title: 'Egg-white mucus', detail: 'Clear, stretchy discharge' },
@@ -125,7 +117,7 @@ const SIGNS: { key: OvulationSign; title: string; detail: string }[] = [
     firstDraw = false;
     let order = 0; // arcs draw one after another
     const ring = ringFor(v);
-    const C = 125, R = 108, W = 14, L = ring.days;
+    const C = 125, R = 108, W = 18, L = ring.days;
     const set = (el: Element, attrs: Record<string, string | number>) => Object.entries(attrs).forEach(([k, val]) => el.setAttribute(k, String(val)));
 
     const arc = (from: number, to: number, color: string) => {
@@ -159,10 +151,10 @@ const SIGNS: { key: OvulationSign; title: string; detail: string }[] = [
     };
 
     arc(1, L, cssVar('--purple-100'));
-    arc(1, ring.periodDays, cssVar('--purple-300'));
-    if (ring.fertile) arc(ring.fertile[0], ring.fertile[1], cssVar('--purple-700'));
+    arc(1, ring.periodDays, cssVar('--period'));
+    if (ring.fertile) arc(ring.fertile[0], ring.fertile[1], cssVar('--fertile'));
     if (ring.ovulationDay) dot(ring.ovulationDay, 3, cssVar('--white'));
-    dot(ring.todayDay, 10, cssVar('--white'), cssVar('--purple-900'), 3.5);
+    dot(ring.todayDay, 11, cssVar('--white'), cssVar('--ink'), 4);
 
     // Before an estimate exists the ring is only a guide; say so
     const note = byId('ringNote');
@@ -176,8 +168,71 @@ const SIGNS: { key: OvulationSign; title: string; detail: string }[] = [
     if (animate) countUp(byId('dayNum'), v.cycleDay);
     else byId('dayNum').textContent = String(v.cycleDay);
     byId('phaseName').textContent = PHASE_LABEL[v.phase];
+    byId('phaseName').dataset.p = v.phase;
     byId('ring').setAttribute('aria-label', `Cycle day ${v.cycleDay}, ${PHASE_LABEL[v.phase]}`);
     byId('legendFertile').hidden = !v.fertile;
+  }
+
+  /** The one thing most people open the app to find out, in words. */
+  function renderHeadline(v: CycleView, periods: readonly Period[]): void {
+    const say = (big: string, small: string) => { byId('headline').textContent = big; byId('headlineSub').textContent = small; };
+    const going = openPeriod(periods, today);
+    if (going || v.phase === 'Period') {
+      say(`Day ${v.cycleDay} of your period`, going ? 'Tell SikLo when it ends so your estimates stay right.' : 'Go gently today.');
+    } else if (v.next) {
+      const n = diffDays(parseDate(today), parseDate(v.next.likely));
+      const range = `Estimate: ${fmtRange(v.next.from, v.next.to)}`;
+      if (n > 1) say(`Period in about ${n} days`, range);
+      else if (n === 1) say('Period may start tomorrow', range);
+      else if (n === 0) say('Period may start today', range);
+      else say(`Period is ${plural(-n, 'day')} later than estimated`, `It was estimated around ${fmt(v.next.likely)}. Cycles do shift.`);
+    } else if (v.estimateOff) say(`Day ${v.cycleDay}`, 'Estimates are off for your current life stage.');
+    else say('Getting to know your cycle', `${plural(startsNeeded(periods, v.prediction), 'more period date')} until SikLo can estimate the next one.`);
+  }
+
+  /** Sunday to Saturday of this week, coloured like the Calendar. */
+  function renderWeek(v: CycleView | null, periods: readonly Period[]): void {
+    const recorded = recordedPeriodDays(periods);
+    const est = estimatedDays(v);
+    const entries = loadTracking().entries;
+    const now = parseDate(today);
+    byId('week').innerHTML = Array.from({ length: 7 }, (_, i) => {
+      const d = addDays(now, i - now.getUTCDay());
+      const iso = toISO(d);
+      const rec = recorded.get(iso);
+      const [cls, what] = rec && !rec.spotting ? ['p', 'period day'] : est.predicted.has(iso) ? ['e', 'period expected']
+        : est.fertile.has(iso) || est.ovulation === iso ? ['f', 'estimated fertile day'] : ['', ''];
+      const logged = !!entries[iso];
+      const name = d.toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric' });
+      return `<button class="day ${cls}${iso === today ? ' now' : ''}" type="button" data-date="${iso}"${iso > today ? ' disabled' : ''}
+        aria-label="${[name, iso === today ? 'today' : '', what, logged ? 'logged' : '', iso > today ? '' : 'tap to log'].filter(Boolean).join(', ')}">
+        ${name[0]}<b>${d.getUTCDate()}</b><i${logged ? ' class="on"' : ''}></i></button>`;
+    }).join('');
+  }
+
+  /** "My period started" or "ended": a day, one tap, done. */
+  function pickPeriodDay(what: 'start' | 'end', periods: readonly Period[], save: (list: Period[], said: string) => void): void {
+    const going = openPeriod(periods, today);
+    const days = Array.from({ length: 7 }, (_, i) => toISO(addDays(parseDate(today), -i)))
+      .filter((d) => (what === 'start' ? startProblem(periods, d, today) === null : !!going && d >= going.start_date));
+    const el = addSheet(`<h3>${what === 'start' ? 'When did it start?' : 'When was the last day?'}</h3>
+      <p class="sub">${what === 'start' ? 'The first day of bleeding, not spotting.' : 'The last day you had bleeding.'}</p>
+      <div class="daystrip">${days.map((d, i) => `<button type="button" data-d="${d}">${d === today ? 'Today' : i === 1 && d === toISO(addDays(parseDate(today), -1)) ? 'Yesterday' : parseDate(d).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'long' })}<span>${fmt(d)}</span></button>`).join('')}</div>
+      <button class="textlink" type="button" data-other>A different day</button>`, what === 'start' ? 'Period start' : 'Period end');
+    el.addEventListener('click', (e) => {
+      const t = e.target as Element;
+      const d = t.closest<HTMLElement>('[data-d]')?.dataset.d;
+      if (d) {
+        closeAnySheet();
+        if (what === 'start') save(startPeriod(periods, d), `Period start saved for ${fmt(d)}`);
+        else if (going) save(endPeriod(periods, going, d), `Period end saved for ${fmt(d)}`);
+      } else if (t.closest('[data-other]')) {
+        closeAnySheet();
+        navigate('calendar', 'forward');
+        toast('Tap the day in the Calendar', 2600);
+      }
+    });
+    showSheet(el, () => setTimeout(() => el.remove(), 300));
   }
 
   function renderDates(v: CycleView, periods: Parameters<typeof startsNeeded>[0]): void {
@@ -260,141 +315,10 @@ const SIGNS: { key: OvulationSign; title: string; detail: string }[] = [
     byId('logSummary').hidden = !summary;
   }
 
-  /** Set below, once the screen is built; the log sheet calls it after saving. */
-  let refreshAll: () => void = () => {};
-
-  // ---------- Logging a category, with a Save ----------
-  const logSheet = byId('logSheet');
-  const logScrim = byId('logScrim');
-  let openKind: LogKind | null = null;
-
-  const closeLog = () => {
-    logSheet.classList.remove('show');
-    logScrim.classList.remove('show');
-    openKind = null;
-  };
-  logScrim.addEventListener('click', closeLog);
-  byId('cancelLog').addEventListener('click', closeLog);
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && openKind) closeLog(); }, { signal });
-
-  const chipRow = (options: readonly string[], chosen: readonly string[], multi: boolean) =>
-    options.map((o) => `<button class="logopt" type="button" data-v="${esc(o)}"
-      ${multi ? `aria-pressed="${chosen.includes(o)}"` : `role="radio" aria-checked="${chosen.includes(o)}"`}>${esc(o)}</button>`).join('');
-
-  function openLog(kind: LogKind): void {
-    openKind = kind;
-    const entry = { ...emptyEntry(), ...loadTracking().entries[today] };
-    byId('logTitle').textContent = LOG_SHEET[kind].title;
-    byId('logHint').textContent = LOG_SHEET[kind].hint;
-
-    const fields = byId('logFields');
-    if (kind === 'flow') {
-      fields.innerHTML = `<div class="logopts" role="radiogroup" aria-label="Flow" id="flowOpts">
-        ${chipRow(FLOW_OPTIONS.map((f) => f.label), entry.flow ? [FLOW_OPTIONS.find((f) => f.value === entry.flow)!.label] : [], false)}</div>`;
-    } else if (kind === 'mood') {
-      fields.innerHTML = `<div class="logopts" id="moodOpts">${chipRow(MOOD_OPTIONS, entry.moods, true)}</div>`;
-    } else if (kind === 'symptoms') {
-      fields.innerHTML = `<div class="logopts" id="sympOpts">${chipRow(SYMPTOM_OPTIONS, entry.symptoms, true)}</div>`;
-    } else {
-      fields.innerHTML = `<label class="tlabel" for="tempInput">Temperature in °C</label>
-        <input class="tinput" id="tempInput" type="number" inputmode="decimal" step="0.1" min="33" max="43"
-          placeholder="36.6" value="${entry.tempC ?? ''}">
-        <p class="thint">Taken at the same time each morning before getting up is the most useful.</p>`;
-    }
-
-    const note = byId<HTMLTextAreaElement>('logNote');
-    note.value = entry.note;
-    byId('clearLog').hidden = !loggedKinds(loadTracking().entries[today]).includes(kind);
-    logScrim.classList.add('show');
-    logSheet.classList.add('show');
-    fields.querySelector<HTMLElement>('.logopt, .tinput')?.focus({ preventScroll: true });
-  }
-
-  byId('logFields').addEventListener('click', (e) => {
-    const b = (e.target as Element).closest<HTMLElement>('.logopt');
-    if (!b) return;
-    const multi = b.hasAttribute('aria-pressed');
-    if (multi) b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
-    else {
-      const on = b.getAttribute('aria-checked') !== 'true';
-      b.parentElement!.querySelectorAll('.logopt').forEach((o) => o.setAttribute('aria-checked', 'false'));
-      b.setAttribute('aria-checked', String(on)); // tapping the chosen one again clears it
-    }
-  });
-
-  const chosenIn = (id: string) =>
-    [...byId(id).querySelectorAll<HTMLElement>('.logopt')]
-      .filter((o) => o.getAttribute('aria-pressed') === 'true' || o.getAttribute('aria-checked') === 'true')
-      .map((o) => o.dataset.v!);
-
-  byId('saveLog').addEventListener('click', () => {
-    if (!openKind) return;
-    const kind = openKind;
-    const note = byId<HTMLTextAreaElement>('logNote').value.trim();
-    saveTracking((t) => {
-      const entry = { ...emptyEntry(), ...t.entries[today] };
-      if (kind === 'flow') {
-        const label = chosenIn('flowOpts')[0];
-        entry.flow = FLOW_OPTIONS.find((f) => f.label === label)?.value;
-      } else if (kind === 'mood') entry.moods = chosenIn('moodOpts');
-      else if (kind === 'symptoms') entry.symptoms = chosenIn('sympOpts');
-      else {
-        const value = Number(byId<HTMLInputElement>('tempInput').value);
-        entry.tempC = Number.isFinite(value) && value >= 33 && value <= 43 ? value : undefined;
-      }
-      entry.note = note;
-      t.entries[today] = entry;
-    });
-    closeLog();
-    refreshAll();
-    byId('log').querySelector(`[data-kind="${kind}"]`)?.classList.add('pop');
-    toast('Saved on this device');
-  });
-
-  byId('clearLog').addEventListener('click', () => {
-    if (!openKind) return;
-    const kind = openKind;
-    saveTracking((t) => {
-      const entry = t.entries[today];
-      if (!entry) return;
-      if (kind === 'flow') delete entry.flow;
-      else if (kind === 'mood') entry.moods = [];
-      else if (kind === 'symptoms') entry.symptoms = [];
-      else delete entry.tempC;
-    });
-    closeLog();
-    refreshAll();
-    toast('Cleared');
-  });
-
   function renderPhase(v: CycleView): void {
     const { title, text } = phaseCopy(v);
     byId('phaseTitle').textContent = title;
     byId('phaseCopy').textContent = text;
-
-    const wrap = byId('phaseBarWrap');
-    const bar = byId('phaseBar');
-    bar.innerHTML = '';
-    wrap.hidden = !(v.length && v.ovulationDay);
-    if (v.length && v.ovulationDay) {
-      const L = v.length;
-      const parts: [number, string][] = [
-        [v.periodDays, '--purple-300'],
-        [Math.max(0, v.ovulationDay - v.periodDays - 1), '--purple-500'],
-        [1, '--purple-700'],
-        [Math.max(0, L - v.ovulationDay), '--purple-100'],
-      ];
-      for (const [days, color] of parts) {
-        const b = document.createElement('b');
-        b.style.width = `${(days / L) * 100}%`;
-        b.style.background = cssVar(color);
-        bar.appendChild(b);
-      }
-      const mark = document.createElement('b');
-      mark.className = 'mark';
-      mark.style.left = `calc(${((Math.min(v.cycleDay, L) - 0.5) / L) * 100}% - 1.5px)`;
-      bar.appendChild(mark);
-    }
 
     byId('openSheet').hidden = !!v.confirmed || v.estimateOff || v.cycleDay <= v.periodDays;
     byId('confirmedNote').hidden = !v.confirmed;
@@ -409,56 +333,21 @@ const SIGNS: { key: OvulationSign; title: string; detail: string }[] = [
     const el = byId('flags');
     if (!flags.length) {
       el.innerHTML = v.cycles.length
-        ? '<div class="flag-ok">Nothing unusual in your recent cycles. 🌸</div>'
-        : '<div class="flag-ok">SikLo looks for patterns once you have at least one complete cycle.</div>';
+        ? '<div class="card flag-ok">Nothing in your recent cycles stands out from the usual ranges.</div>'
+        : '<div class="card flag-ok">SikLo looks for patterns once you have at least one complete cycle.</div>';
       return;
     }
     el.innerHTML = flags.map((f) => {
       const reported = t.reported.includes(f.key);
       return `
-      <div class="flag" data-key="${esc(f.key)}">
+      <div class="card flag" data-key="${esc(f.key)}">
         <div class="row"><div class="dot">${infoIcon}</div><div><div class="t">${esc(f.title)}</div><p>${esc(f.text)}</p></div></div>
         <div class="acts">
-          <button class="pill solid" type="button" data-act="report"${reported ? ' disabled' : ''}>${reported ? 'Added ✓' : 'Add to doctor report'}</button>
+          <button class="pill solid" type="button" data-act="report"${reported ? ' disabled' : ''}>${reported ? 'Saved to Insights' : 'Save for a check-up'}</button>
           <button class="pill" type="button" data-act="dismiss">Dismiss</button>
         </div>
       </div>`;
     }).join('');
-  }
-
-  function renderTrends(v: CycleView): void {
-    const n = v.cycles.length;
-    byId('trendLabel').textContent = n ? `Last ${plural(n, 'cycle')}` : 'No complete cycles yet';
-    const stat = (id: string, value: number | null, prefix = '') => {
-      byId(id).innerHTML = value === null ? '–' : `${prefix}${value}<small>days</small>`;
-    };
-    stat('sAvg', averageCycle(v));
-    stat('sPer', averagePeriod(v));
-    stat('sVar', variation(v), '±');
-    byId('rangeTxt').textContent = n ? `Range ${Math.min(...v.cycles)}–${Math.max(...v.cycles)} days` : '';
-    byId('bandTxt').textContent = `Shaded band = typical range (${TYPICAL_CYCLE[0]}–${TYPICAL_CYCLE[1]} days)`;
-
-    const bars = byId('bars');
-    bars.innerHTML = '';
-    if (!n) {
-      bars.innerHTML = '<p class="empty">Your cycle lengths appear here once you have one complete cycle.</p>';
-      return;
-    }
-    const lo = 18, hi = 42, H = 70; // chart scale: days -> px
-    const y = (d: number) => ((Math.min(Math.max(d, lo), hi) - lo) / (hi - lo)) * H;
-    const band = document.createElement('div');
-    band.className = 'normal-band';
-    band.style.bottom = `${y(TYPICAL_CYCLE[0])}px`;
-    band.style.height = `${y(TYPICAL_CYCLE[1]) - y(TYPICAL_CYCLE[0])}px`;
-    bars.appendChild(band);
-    v.cycles.forEach((d, i) => {
-      const col = document.createElement('div');
-      const out = d > TYPICAL_CYCLE[1] || d < TYPICAL_CYCLE[0];
-      col.className = 'col' + (out ? ' out' : i === n - 1 ? ' cur' : '');
-      col.innerHTML = `<span>${d}</span><i style="height:${y(d)}px"></i>`;
-      col.setAttribute('aria-label', `${d} days${out ? ', outside the typical range' : ''}`);
-      bars.appendChild(col);
-    });
   }
 
   // ---------- Page ----------
@@ -470,21 +359,50 @@ const SIGNS: { key: OvulationSign; title: string; detail: string }[] = [
     renderHeader();
     let view: CycleView | null = null;
 
+    let periods: Period[] = [...saved.periods];
     const render = () => {
-      view = buildCycleView(saved.periods, today, loadTracking().ovulation, { estimate: !estimateUnsuitable(saved.profile.life_stage) });
+      view = buildCycleView(periods, today, loadTracking().ovulation, { estimate: !estimateUnsuitable(saved.profile.life_stage) });
       byId('empty').hidden = !!view;
-      byId('cycleContent').hidden = !view;
-      if (!view) return;
-      drawRing(view);
-      renderDates(view, saved.periods);
-      renderConfidence(view);
+      byId('cycleContent').hidden = byId('moreContent').hidden = !view;
+      renderWeek(view, periods);
       renderLog();
+      if (!view) return;
+      renderHeadline(view, periods);
+      drawRing(view);
+      renderDates(view, periods);
+      renderConfidence(view);
       renderPhase(view);
       renderFlags(view);
-      renderTrends(view);
+      const action = todayAction(periods, today);
+      const btn = byId('periodBtn');
+      btn.hidden = !action;
+      btn.dataset.do = action ?? '';
+      // Stands out when a period is likely or its end is awaited, and stays quiet mid-cycle
+      const near = !view.next || diffDays(parseDate(today), parseDate(view.next.from)) <= 3;
+      btn.className = `btn ${action === 'end' || near ? 'period' : 'ghost'}`;
+      btn.textContent = action === 'end' ? 'My period ended' : 'My period started';
     };
-    refreshAll = render;
     render();
+
+    // Starting and ending a period
+    const savePeriodList = (list: Period[], said: string) => {
+      if (!savePeriods(list)) { toast('Saving is blocked on this device'); return; }
+      periods = [...load()!.periods];
+      render();
+      toast(said);
+    };
+    byId('periodBtn').addEventListener('click', () => pickPeriodDay(byId('periodBtn').dataset.do as 'start' | 'end', periods, savePeriodList));
+    byId('emptyStart').addEventListener('click', () => pickPeriodDay('start', periods, savePeriodList));
+
+    // The daily log, for today or any earlier day this week
+    const logged = (kind?: LogKind) => {
+      render();
+      if (kind) byId('log').querySelector(`[data-kind="${kind}"]`)?.classList.add('pop');
+    };
+    byId('week').addEventListener('click', (e) => {
+      const d = (e.target as Element).closest<HTMLElement>('[data-date]')?.dataset.date;
+      if (d) openLogSheet(d, logged);
+    });
 
     // Confidence explainer
     const confBtn = byId('confBtn');
@@ -496,10 +414,9 @@ const SIGNS: { key: OvulationSign; title: string; detail: string }[] = [
       if (open && motion()) why.animate([{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'ease-out' });
     });
 
-    // Log today: each chip opens its own detail, saved on Save
     byId('log').addEventListener('click', (e) => {
       const chip = (e.target as Element).closest<HTMLElement>('.chip');
-      if (chip) openLog(chip.dataset.kind as LogKind);
+      if (chip) openLogSheet(today, logged, chip.dataset.kind as LogKind);
     });
 
     // Health flags
@@ -509,7 +426,7 @@ const SIGNS: { key: OvulationSign; title: string; detail: string }[] = [
       if (!btn || !key || !view) return;
       if (btn.dataset.act === 'report') {
         saveTracking((t) => { if (!t.reported.includes(key)) t.reported.push(key); });
-        toast('Added to your doctor report');
+        toast('Saved under Insights');
       } else {
         saveTracking((t) => { if (!t.dismissed.includes(key)) t.dismissed.push(key); });
       }
@@ -518,7 +435,6 @@ const SIGNS: { key: OvulationSign; title: string; detail: string }[] = [
 
     // Confirm ovulation sheet
     const sheet = byId('sheet');
-    const scrim = byId('scrim');
     const opts = byId('opts');
     const minus = byId<HTMLButtonElement>('dMinus');
     const plus = byId<HTMLButtonElement>('dPlus');
@@ -545,20 +461,12 @@ const SIGNS: { key: OvulationSign; title: string; detail: string }[] = [
       pickDay = Math.min(max, Math.max(min, estimate));
       opts.querySelectorAll('.opt').forEach((o) => o.setAttribute('aria-checked', 'false'));
       updatePick();
-      scrim.classList.add('show');
-      sheet.classList.add('show');
-      opts.querySelector<HTMLElement>('.opt')?.focus();
+      showSheet(sheet);
     };
-    const closeSheet = () => {
-      scrim.classList.remove('show');
-      sheet.classList.remove('show');
-      byId('openSheet').focus();
-    };
+    const closeSheet = closeAnySheet;
 
     byId('openSheet').addEventListener('click', openSheet);
-    scrim.addEventListener('click', closeSheet);
     byId('cancelOv').addEventListener('click', closeSheet);
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheet.classList.contains('show')) closeSheet(); }, { signal });
     opts.addEventListener('click', (e) => {
       const o = (e.target as Element).closest<HTMLElement>('.opt');
       if (!o) return;

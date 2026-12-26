@@ -1,5 +1,5 @@
 /**
- * SikLo health library: 89 topics and 555 on-topic terms.
+ * SikLo health library: 99 topics and 384 on-topic terms.
  *
  * GENERATED FILE - do not edit by hand.
  *
@@ -10,7 +10,7 @@
  * keep the library safe (no doses, no diagnoses, no claims about "safe days")
  * before it will write this file.
  *
- * 0 of 89 topics have been signed off by a qualified professional.
+ * 0 of 99 topics have been signed off by a qualified professional.
  * The rest are team-written summaries pending review.
  */
 export interface Article {
@@ -25,7 +25,7 @@ export interface Article {
 
 export const SOURCE_NOTE = 'SikLo health library (team-written summary, pending medical review)';
 
-/** How many topics a professional has reviewed, of 89. */
+/** How many topics a professional has reviewed, of 99. */
 export const REVIEWED_COUNT = 0;
 
 export const ARTICLES: readonly Article[] = [
@@ -58,7 +58,15 @@ export const ARTICLES: readonly Article[] = [
     title: "Low iron and anaemia",
     keywords: "anaemia anemia iron low blood pale dizzy breathless tired kulang sa dugo",
     text:
-      "Losing a lot of blood each cycle can lower the body's iron, which may cause tiredness, pale skin, breathlessness, dizziness or a fast heartbeat. Iron-rich food helps, but confirming low iron needs a blood test. A healthcare professional can test for it and advise on treatment; do not start supplements on your own guess.",
+      "Anaemia means having too few healthy red blood cells to carry oxygen around the body, and low iron is the most common reason. Losing a lot of blood each cycle can lower the body's iron, which may cause tiredness, pale skin, breathlessness, dizziness or a fast heartbeat. Iron-rich food helps, but confirming low iron needs a blood test. A healthcare professional can test for it and advise on treatment; do not start supplements on your own guess.",
+    reviewed: false,
+  },
+  {
+    id: "anxiety-worry",
+    title: "Feeling anxious",
+    keywords: "anxiety, anxious, panic, panic attack, nervous, kinakabahan, balisa, overthinking",
+    text:
+      "Feeling anxious now and then is part of being human, and it can show up in the body as a fast heartbeat, tight chest, upset stomach or poor sleep. Slow breathing, moving your body, less caffeine and talking to someone you trust can help in the moment. Some people notice it more in the days before a period, and logging your mood can show whether that is true for you. If worry is there most days, or stops you from doing things, a healthcare professional or counsellor can help.",
     reviewed: false,
   },
   {
@@ -98,7 +106,15 @@ export const ARTICLES: readonly Article[] = [
     title: "Bleeding during pregnancy",
     keywords: "bleeding pregnant pregnancy spotting miscarriage cramping early",
     text:
-      "Light spotting can happen in early pregnancy and does not always mean something is wrong, but any bleeding during pregnancy should be assessed by a healthcare professional. Heavy bleeding, severe or one-sided pain, shoulder pain, or feeling faint needs urgent care. You deserve support through this, not guesswork from an app.",
+      "Light spotting can happen in early pregnancy and does not always mean something is wrong, but any bleeding during pregnancy should be checked by a healthcare professional the same day. Heavy bleeding, severe or one-sided pain, shoulder pain, or feeling faint is an emergency, so go to a hospital or call 911. You deserve support through this, not guesswork from an app.",
+    reviewed: false,
+  },
+  {
+    id: "breast-changes",
+    title: "Knowing your breasts",
+    keywords: "breast lump, lump in breast, breast check, breast exam, nipple, bukol sa dibdib, breast cancer",
+    text:
+      "Breasts naturally feel different through the cycle, and lumpiness or tenderness before a period often settles once it starts. Knowing what is usual for you makes a change easier to spot. See a healthcare professional about a new lump, a lump that stays after your period, dimpled skin, a change in shape, or discharge from a nipple. Most lumps turn out not to be cancer, but each new one is worth having checked.",
     reviewed: false,
   },
   {
@@ -134,11 +150,27 @@ export const ARTICLES: readonly Article[] = [
     reviewed: false,
   },
   {
+    id: "cervical-screening",
+    title: "Cervical screening and HPV",
+    keywords: "pap smear, pap test, hpv, hpv vaccine, cervical cancer, cervical screening, via test",
+    text:
+      "Cervical screening, such as a Pap smear or HPV test, looks for early changes in the cervix before they cause problems. HPV is a very common virus passed through sexual contact, and most infections clear by themselves. The HPV vaccine protects against the types that cause most cervical cancers. The World Health Organization advises screening from age 30, or from 25 for people living with HIV. How often to go depends on your test and history, so ask a doctor, midwife or health centre what applies to you. Bleeding after sex or between periods should be checked whatever your last result was.",
+    reviewed: false,
+  },
+  {
     id: "clots",
     title: "Blood clots during a period",
     keywords: "clot clots lumps jelly thick dark namuong dugo",
     text:
-      "Small clots during the heaviest days are common and happen when blood leaves faster than the body can thin it. Clots regularly larger than a coin, especially with very heavy bleeding, are worth mentioning to a healthcare professional, who can check for causes such as fibroids or hormone changes.",
+      "Small clots during the heaviest days are common and happen when blood leaves faster than the body can thin it. Clots regularly larger than about 2.5 cm, especially with very heavy bleeding, are worth mentioning to a healthcare professional, who can check for causes such as fibroids or hormone changes.",
+    reviewed: false,
+  },
+  {
+    id: "common-cold",
+    title: "Colds, coughs and sore throat",
+    keywords: "cough, coughing, sipon, ubo, sore throat, flu, runny nose, colds, trangkaso, throat",
+    text:
+      "Most colds, coughs and sore throats are caused by viruses and clear up within one to two weeks. Rest, warm drinks, plenty of water and avoiding smoke can ease them, and washing hands helps protect others. Antibiotics do not work on viruses. Get medical help straight away if you have trouble breathing. See a healthcare professional if you have a fever for two days or more, a cough lasting longer than two weeks, or if you are getting worse instead of better.",
     reviewed: false,
   },
   {
@@ -166,6 +198,14 @@ export const ARTICLES: readonly Article[] = [
     reviewed: false,
   },
   {
+    id: "cravings",
+    title: "Food cravings and appetite",
+    keywords: "crave, craving, cravings, appetite, hungry, hunger, gutom, always hungry, eating more",
+    text:
+      "Wanting more food, or craving sweet, salty or starchy things, is common in the days before a period. Hormone changes, a slightly higher energy need and lower mood can all play a part. Eating regular meals with enough protein and fibre helps keep hunger steadier, and enjoying what you crave is fine too. If you often feel out of control around food, or are skipping meals to make up for it, a healthcare professional can help without judgement.",
+    reviewed: false,
+  },
+  {
     id: "cycle-length",
     title: "How long a cycle usually lasts",
     keywords: "how long cycle length normal typical 28 days 21 35 average gaano katagal",
@@ -182,9 +222,17 @@ export const ARTICLES: readonly Article[] = [
     reviewed: false,
   },
   {
+    id: "dehydration",
+    title: "Dehydration",
+    keywords: "dehydrated, dehydration, thirsty, uhaw, dark urine",
+    text:
+      "Dehydration means the body has lost more fluid than it has taken in, often from heat, exercise, fever, vomiting or diarrhoea. Signs include thirst, dark urine, a dry mouth, headache and feeling lightheaded. Drinking water steadily through the day helps, and oral rehydration solution is useful after vomiting or diarrhoea. Get medical care for confusion, fainting, a very fast heartbeat, or if you cannot keep fluids down.",
+    reviewed: false,
+  },
+  {
     id: "diet-nutrition",
     title: "Eating across the cycle",
-    keywords: "diet food eat nutrition cravings sugar meals healthy kain",
+    keywords: "diet food eat nutrition cravings sugar meals healthy kain, chocolate, food for periods",
     text:
       "There is no special diet that fixes periods. Eating regularly, with enough protein, iron-rich foods, fruit and vegetables, supports energy through the cycle. Cravings before a period are common and not a failure. If eating feels difficult to control, or you are restricting food, a healthcare professional is the right person to talk to.",
     reviewed: false,
@@ -210,7 +258,7 @@ export const ARTICLES: readonly Article[] = [
     title: "Dizziness and feeling faint",
     keywords: "dizzy dizziness faint fainting lightheaded black out hilo",
     text:
-      "Feeling briefly lightheaded when standing during a period is not unusual, especially with pain or heavy bleeding. Sit or lie down, and drink fluids. Fainting, repeated dizziness, or dizziness with very heavy bleeding needs medical attention the same day, as it can point to low iron or blood loss that needs treating.",
+      "Feeling briefly lightheaded when standing during a period is not unusual, especially with pain or heavy bleeding. Sit or lie down, and drink fluids. Repeated dizziness needs medical attention the same day, as it can point to low iron or blood loss that needs treating. If you faint, or feel dizzy with very heavy bleeding, chest pain or a possible pregnancy, get medical help straight away.",
     reviewed: false,
   },
   {
@@ -226,7 +274,7 @@ export const ARTICLES: readonly Article[] = [
     title: "Emergency contraception",
     keywords: "emergency contraception morning after pill plan b unprotected sex condom broke",
     text:
-      "Emergency contraception can reduce the chance of pregnancy after unprotected sex, and it works better the sooner it is used. The options, timing and suitability differ from person to person, so a pharmacist, clinic or healthcare professional should advise you rather than a tracking app. SikLo cannot tell you what to take or how much.",
+      "Emergency contraception can reduce the chance of pregnancy after unprotected sex, and it works better the sooner it is used, up to 5 days after sex. The options, timing and suitability differ from person to person, so see a doctor, hospital or family planning clinic as soon as you can. In the Philippines, pills made only for this purpose are not registered, so a pharmacy may not be able to help. SikLo cannot tell you what to take or how much.",
     reviewed: false,
   },
   {
@@ -262,6 +310,14 @@ export const ARTICLES: readonly Article[] = [
     reviewed: false,
   },
   {
+    id: "fever",
+    title: "Fever",
+    keywords: "fever, lagnat, high temperature, chills, sinat",
+    text:
+      "A fever is a body temperature of about 38\u00b0C or higher, and it is usually a sign that the body is fighting an infection such as a cold, flu or a urine infection. Rest, plenty of fluids and light clothing help most people feel better. Dengue is common in the Philippines, so see a doctor early, and no later than the second day of a fever. Until dengue is ruled out, avoid ibuprofen, mefenamic acid and aspirin unless a doctor advises them, because they can raise the risk of bleeding. Get medical care straight away for a very high fever, a stiff neck, a rash, bleeding, trouble breathing, confusion, strong belly pain, repeated vomiting, or a fever with pelvic pain or while using a tampon.",
+    reviewed: false,
+  },
+  {
     id: "fibroids",
     title: "Fibroids",
     keywords: "fibroid fibroids myoma growth uterus heavy pressure",
@@ -274,15 +330,15 @@ export const ARTICLES: readonly Article[] = [
     title: "Your first period",
     keywords: "first period, first time, menarche, start, began, teen, young, kid, unang regla, first mens, nagka-regla",
     text:
-      "Most people get their first period between about ages 10 and 15, often around two years after breasts start to develop. The first periods may be light, irregular, and spaced far apart, which is normal for the first few years. It helps to keep a pad in your bag and to talk with a trusted adult. See a healthcare professional if periods haven't started by age 15, or if bleeding is very heavy or painful.",
+      "Most people get their first period between about ages 10 and 15, often around two years after breasts start to develop. The first periods may be light, irregular, and spaced far apart, which is normal for the first few years. It helps to keep a pad in your bag and to talk with a trusted adult. See a healthcare professional if periods haven't started by age 15, if there are no signs of puberty by age 13, or if bleeding is very heavy or painful.",
     reviewed: false,
   },
   {
     id: "headaches",
-    title: "Headaches around your period",
+    title: "Headaches",
     keywords: "headache, headaches, migraine, head pain, sakit ng ulo, masakit ulo, period headache",
     text:
-      "Some people get headaches or migraines just before or during their period, often linked to the drop in estrogen. Rest, drinking water, regular meals, and a dark quiet room can help. Keeping track of when headaches happen can show whether they follow your cycle. Get urgent care for a sudden, very severe headache, or one with vision changes, weakness, confusion, or fever.",
+      "Headaches are common and often come from tension, too little sleep, missed meals, not drinking enough, eye strain or caffeine. Some people get headaches or migraines just before or during their period, often linked to the drop in estrogen. Rest, drinking water, regular meals, and a dark quiet room can help. Keeping track of when headaches happen can show whether they follow your cycle. Get urgent care for a sudden, very severe headache, or one with vision changes, weakness, confusion, or fever.",
     reviewed: false,
   },
   {
@@ -290,7 +346,7 @@ export const ARTICLES: readonly Article[] = [
     title: "Heavy bleeding",
     keywords: "heavy bleeding flow soaking pad tampon hour clots large too much sobrang dugo malakas",
     text:
-      "Bleeding is considered heavy if you soak through a pad or tampon every hour for several hours, need to change overnight, pass clots larger than a coin, or bleed for more than seven days. Heavy periods can cause tiredness and low iron. This is common and treatable, so it is worth seeing a healthcare professional rather than managing alone. Seek urgent care if you feel faint or very weak.",
+      "Bleeding is considered heavy if you need to change your pad or tampon every one to two hours, need to change overnight, pass clots larger than about 2.5 cm, or bleed for more than seven days. Heavy periods can cause tiredness and low iron. This is common and treatable, so it is worth seeing a healthcare professional rather than managing alone. Get medical help straight away if you soak through a pad or tampon every hour for several hours, or if you feel faint or very weak.",
     reviewed: false,
   },
   {
@@ -318,6 +374,14 @@ export const ARTICLES: readonly Article[] = [
     reviewed: false,
   },
   {
+    id: "infertility",
+    title: "Trouble getting pregnant",
+    keywords: "infertility, infertile, cant get pregnant, baog, fertility problems, trouble conceiving",
+    text:
+      "Many couples take some months to conceive, and it can take up to a year even when nothing is wrong. Irregular ovulation, blocked tubes, conditions such as endometriosis or PCOS, sperm problems and age can all play a part, and the cause can lie with either partner. A tracker cannot tell you whether you are fertile. A check-up is usually suggested after a year of trying, after six months if you are 35 or older, or sooner if you are over 40, have endometriosis, or your periods are very irregular or absent.",
+    reviewed: false,
+  },
+  {
     id: "iron-food",
     title: "Food, iron, and your period",
     keywords: "food, eat, diet, iron, anemia, tired, fatigue, dizzy, pagkain, kain, vegetables, malunggay, gulay, energy",
@@ -330,7 +394,7 @@ export const ARTICLES: readonly Article[] = [
     title: "Irregular periods",
     keywords: "irregular unpredictable varies changing different every month hindi regular pabago bago late early",
     text:
-      "Periods are called irregular when the gap between them keeps changing, or when they come less than 21 or more than 35 days apart. Stress, illness, travel, weight change, exercise, contraception, thyroid conditions and PCOS can all affect timing. Irregular cycles are common and are not a diagnosis on their own. Keeping a log and bringing it to a check-up gives a healthcare professional something concrete to work from.",
+      "Periods are called irregular when the gap between them keeps changing, or, in adults, when they come less than 21 or more than 35 days apart. Up to 45 days can be normal in the first few years of periods. Stress, illness, travel, weight change, exercise, contraception, thyroid conditions and PCOS can all affect timing. Irregular cycles are common and are not a diagnosis on their own. Keeping a log and bringing it to a check-up gives a healthcare professional something concrete to work from.",
     reviewed: false,
   },
   {
@@ -338,7 +402,7 @@ export const ARTICLES: readonly Article[] = [
     title: "Bleeding with an IUD",
     keywords: "iud coil copper hormonal bleeding spotting irregular inserted",
     text:
-      "Both copper and hormonal intrauterine devices can change bleeding. Copper devices often make periods heavier or longer, especially at first. Hormonal ones often make them lighter and can stop them altogether. Irregular spotting in the first months is common with both. Severe pain, fever, or a device you think has moved needs prompt medical attention.",
+      "Both copper and hormonal intrauterine devices can change bleeding. Copper devices often make periods heavier or longer, especially at first. Hormonal ones often make them lighter and can stop them altogether. Irregular spotting in the first months is common with both. Severe pain, fever, very heavy bleeding, a possible pregnancy, or a device you think has moved needs prompt medical attention.",
     reviewed: false,
   },
   {
@@ -370,13 +434,13 @@ export const ARTICLES: readonly Article[] = [
     title: "Using a menstrual cup",
     keywords: "menstrual cup, cup, silicone cup, reusable, insert cup, clean cup, boil, sterilize",
     text:
-      "A menstrual cup collects blood instead of absorbing it and can be reused for years with care. Wash your hands before and after, empty and rinse it at least as often as the instructions say, and clean it between periods as the maker recommends, often by boiling. It can take a few cycles to get comfortable inserting and removing it. Remove it and seek care if you develop a high fever, rash, or feel very unwell.",
+      "A menstrual cup collects blood instead of absorbing it and can be reused for years with care. Wash your hands before and after, empty and rinse it at least every 12 hours, or sooner if the instructions say so, and clean it between periods as the maker recommends, often by boiling. It can take a few cycles to get comfortable inserting and removing it. Remove it and seek care if you develop a high fever, rash, or feel very unwell.",
     reviewed: false,
   },
   {
     id: "missed-period",
     title: "A missed or late period",
-    keywords: "missed period late no period skipped didnt come hindi dumating delayed wala pa",
+    keywords: "missed period late no period skipped didnt come hindi dumating delayed wala pa, stop, stopped, period stopped",
     text:
       "A late or missed period can follow stress, illness, travel, poor sleep, weight or exercise changes, contraception, breastfeeding, or approaching menopause. Pregnancy is also possible if you have had sex that could lead to it. A pregnancy test taken from the first day of a missed period gives a clearer answer than tracking can. If periods stop for three months or more, see a healthcare professional.",
     reviewed: false,
@@ -392,9 +456,9 @@ export const ARTICLES: readonly Article[] = [
   {
     id: "mood-changes",
     title: "Mood changes across the cycle",
-    keywords: "mood moody emotional irritable angry sad anxious crying low feelings hormones iyakin",
+    keywords: "mood moody emotional irritable angry sad anxious crying low feelings hormones iyakin, sad lonely",
     text:
-      "Hormone shifts across the cycle can affect mood, and many people feel lower or more irritable before a period. Logging mood alongside dates can show you a pattern over a few cycles. If low mood lasts most of the month, or you feel hopeless, that goes beyond the cycle and deserves support from a healthcare professional.",
+      "Hormone shifts across the cycle can affect mood, and many people feel lower or more irritable before a period. Logging mood alongside dates can show you a pattern over a few cycles. If low mood lasts most of the month, or you feel hopeless, that goes beyond the cycle and deserves support from a healthcare professional. If you think about hurting yourself, call the NCMH Crisis Hotline on 1553, or 911 if you are in danger.",
     reviewed: false,
   },
   {
@@ -411,6 +475,14 @@ export const ARTICLES: readonly Article[] = [
     keywords: "no pad no tampon cannot afford emergency ran out wala akong pad",
     text:
       "If you have run out, clean folded cloth or tissue in your underwear works short term and should be changed often. Many schools, clinics and barangay health centres keep supplies and will give them without fuss. Not being able to afford products is common and nothing to be ashamed of; asking a school nurse or health worker is a reasonable thing to do.",
+    reviewed: false,
+  },
+  {
+    id: "normal-cycle",
+    title: "What counts as a regular cycle",
+    keywords: "regular cycle, normal cycle, typical cycle, how regular, normal period, healthy cycle",
+    text:
+      "For most adults a cycle lasts 21 to 35 days, counted from the first day of one period to the first day of the next, and bleeding lasts two to seven days. Cycles do not need to be the same length each time: a difference of up to about a week is common. In the first few years after a first period, and in the years before menopause, more variation is expected. Your own usual pattern, and changes from it, matter more than matching a textbook number.",
     reviewed: false,
   },
   {
@@ -442,23 +514,23 @@ export const ARTICLES: readonly Article[] = [
     title: "Pads, tampons and cups",
     keywords: "pad pads tampon tampons cup disc product choose which napkin",
     text:
-      "Pads sit outside the body, tampons and cups sit inside. All are safe when used as directed. Tampons and cups need changing or emptying within the time stated on the packet. Which one suits you depends on comfort, flow and what is available to you. There is no health reason to prefer one, and using tampons does not affect virginity.",
+      "Pads sit outside the body, tampons and cups sit inside. All are safe when used as directed. Change pads every few hours and tampons every 4 to 8 hours, and never leave a tampon in for more than 8 hours. Empty a cup at least every 12 hours, or sooner if the packet says so. Which one suits you depends on comfort, flow and what is available to you. There is no health reason to prefer one, and using tampons does not affect virginity.",
     reviewed: false,
   },
   {
     id: "pain-relief",
     title: "Easing period pain at home",
-    keywords: "relief, relieve, remedy, remedies, help pain, what helps, hot compress, heat, painkiller, pain reliever, gamot, pampawala, lunas",
+    keywords: "relief, relieve, remedy, remedies, help pain, what helps, hot compress, heat, painkiller, pain reliever, gamot, pampawala, lunas, manage cramps, ease cramps, stop cramps, helps with cramps, help with cramps",
     text:
-      "Warmth on the lower belly or back, gentle movement, rest, and staying hydrated can ease period pain. Some people use over-the-counter pain relievers; ask a pharmacist or doctor which one is right for you and always follow the label. Starting comfort measures early, when pain begins, often works best. See a healthcare professional if pain is severe, getting worse, or not helped by these steps.",
+      "Warmth on the lower belly or back, gentle movement, rest, and staying hydrated can ease period pain. Some people use over-the-counter pain relievers; ask a pharmacist or doctor which one is right for you and always follow the label. Check with them first if you are pregnant or trying to be, are breastfeeding, have asthma, a stomach ulcer, or heart, kidney or liver problems, or have a fever that could be dengue. Starting comfort measures early, when pain begins, often works best. See a healthcare professional if pain is severe, getting worse, or not helped by these steps.",
     reviewed: false,
   },
   {
     id: "pcos",
     title: "About PCOS",
-    keywords: "pcos, polycystic, ovary, ovaries, syndrome, cyst, cysts, hormonal, excess hair, hirsutism, no period",
+    keywords: "pcos, pmos, polycystic, ovary, ovaries, syndrome, cyst, cysts, hormonal, excess hair, hirsutism, no period",
     text:
-      "PCOS (polycystic ovary syndrome) is a common hormonal condition. Signs can include irregular or missing periods, extra hair on the face or body, acne, and trouble managing weight. Only a healthcare professional can diagnose PCOS, usually with a history, exam, and sometimes blood tests or an ultrasound. If your periods are often irregular, bringing your period log to a check-up can help.",
+      "PCOS (polycystic ovary syndrome) is a common hormonal condition. In 2026 it was renamed PMOS (polyendocrine metabolic ovarian syndrome), so you may see either name. Signs can include irregular or missing periods, extra hair on the face or body, acne, and trouble managing weight. Only a healthcare professional can diagnose PCOS, usually with a history, exam, and sometimes blood tests or an ultrasound. If your periods are often irregular, bringing your period log to a check-up can help.",
     reviewed: false,
   },
   {
@@ -466,7 +538,7 @@ export const ARTICLES: readonly Article[] = [
     title: "Pelvic pain outside your period",
     keywords: "pelvic pain lower abdomen hurts between periods ovary side sharp sakit",
     text:
-      "Mild one-sided twinges around the middle of a cycle are common and often related to ovulation. Pain that is severe, lasts for days, comes with fever, vomiting, or heavy bleeding, or happens during sex, should be assessed by a healthcare professional. Sudden severe pelvic pain needs urgent care.",
+      "Mild one-sided twinges around the middle of a cycle are common and often related to ovulation. Pain that is severe, lasts for days, comes with fever, vomiting, or heavy bleeding, or happens during sex, should be assessed by a healthcare professional. Get urgent care for sudden severe pelvic pain, or for pelvic pain with fainting, pain in the tip of the shoulder, or a missed period or possible pregnancy.",
     reviewed: false,
   },
   {
@@ -512,9 +584,9 @@ export const ARTICLES: readonly Article[] = [
   {
     id: "pmdd",
     title: "Severe mood changes before periods (PMDD)",
-    keywords: "pmdd, severe mood, depressed, depression, hopeless, panic, rage, before period, premenstrual dysphoric, sobrang lungkot",
+    keywords: "pmdd, severe mood, depressed, depression, hopeless, panic, rage, premenstrual dysphoric, sobrang lungkot",
     text:
-      "Some people have very strong mood symptoms in the week or two before their period, such as deep sadness, anxiety, irritability, or feeling out of control, that ease once the period starts. When this seriously affects daily life, it may be PMDD, which is treatable. Tracking your mood alongside your cycle helps a healthcare professional understand the pattern. If you ever have thoughts of hurting yourself, please reach out for help right away.",
+      "Some people have very strong mood symptoms in the week or two before their period, such as deep sadness, anxiety, irritability, or feeling out of control, that ease once the period starts. When this seriously affects daily life, it may be PMDD, which is treatable. Tracking your mood alongside your cycle helps a healthcare professional understand the pattern. If you ever have thoughts of hurting yourself, please reach out right away: call the NCMH Crisis Hotline on 1553, or 911 if you are in danger.",
     reviewed: false,
   },
   {
@@ -530,7 +602,7 @@ export const ARTICLES: readonly Article[] = [
     title: "Periods after giving birth",
     keywords: "postpartum after birth baby delivery lochia first period return",
     text:
-      "Bleeding in the weeks after giving birth is not a period; it is the body recovering. Periods return at different times for different people, from a few weeks to many months, and the first ones are often irregular or different from before. Pregnancy is possible before the first period returns. Heavy bleeding, fever or a bad smell after birth needs urgent care.",
+      "Bleeding in the weeks after giving birth is not a period; it is the body recovering. Periods return at different times for different people, from a few weeks to many months, and the first ones are often irregular or different from before. Pregnancy is possible before the first period returns. After birth, get urgent care for heavy bleeding or large clots, fever, a bad smell, a severe headache or changes in your vision, chest pain or trouble breathing, or pain and swelling in one leg.",
     reviewed: false,
   },
   {
@@ -570,15 +642,15 @@ export const ARTICLES: readonly Article[] = [
     title: "Sex during a period",
     keywords: "sex during period intercourse safe pregnant while bleeding",
     text:
-      "Having sex during a period is safe for most people, and comfort is the main thing that decides it. Pregnancy is still possible, because sperm can survive several days and ovulation timing varies, so it is not a safe period. Infection risk is unchanged, so condoms still matter.",
+      "Having sex during a period is safe for most people, and comfort is the main thing that decides it. Pregnancy is still possible, because sperm can survive several days and ovulation timing varies, so it is not a safe period. Infections can still be passed on, so condoms still matter.",
     reviewed: false,
   },
   {
     id: "sleep",
-    title: "Sleep and your cycle",
-    keywords: "sleep, insomnia, cant sleep, tired, sleepy, night, puyat, antok, hindi makatulog, night sweats",
+    title: "Trouble sleeping",
+    keywords: "sleep, sleeping, trouble sleeping, insomnia, cant sleep, tired, sleepy, night, puyat, antok, hindi makatulog, night sweats",
     text:
-      "Hormone changes before a period can make it harder to sleep for some people, and cramps or night sweats can wake you up. A regular bedtime, a cool dark room, less caffeine later in the day, and warmth on your belly for cramps may help. Feeling a little more tired around your period is common. If poor sleep or exhaustion lasts for weeks, talk to a healthcare professional.",
+      "Stress, screens late at night, caffeine and an irregular bedtime are common reasons for poor sleep. Hormone changes before a period can also make it harder to sleep for some people, and cramps or night sweats can wake you up. A regular bedtime, a cool dark room, less caffeine later in the day, and warmth on your belly for cramps may help. Feeling a little more tired around your period is common. If poor sleep or exhaustion lasts for weeks, talk to a healthcare professional.",
     reviewed: false,
   },
   {
@@ -586,7 +658,7 @@ export const ARTICLES: readonly Article[] = [
     title: "Spotting between periods",
     keywords: "spotting, spot, light bleeding, between periods, brown discharge, mid cycle, patak, patak-patak",
     text:
-      "Spotting is light bleeding outside your usual period, often pink or brown. It can happen around ovulation, when starting or changing hormonal birth control, or during times of stress. It is usually lighter than a period and may not need a pad. See a healthcare professional if spotting happens often, comes with pain, happens after sex, or happens after menopause.",
+      "Spotting is light bleeding outside your usual period, often pink or brown. It can happen around ovulation, when starting or changing hormonal birth control, or during times of stress. It is usually lighter than a period and may not need a pad. See a healthcare professional if spotting happens often, happens after sex, or happens after menopause. Get help the same day if you have missed a period and have spotting with belly pain.",
     reviewed: false,
   },
   {
@@ -595,6 +667,14 @@ export const ARTICLES: readonly Article[] = [
     keywords: "sti std infection chlamydia gonorrhea discharge smell burning testing screening",
     text:
       "Many sexually transmitted infections cause no symptoms at all, which is why testing matters more than waiting for signs. When symptoms do appear they can include unusual discharge, burning when passing urine, pain during sex, or bleeding between periods. Testing is straightforward and often free at public clinics. A healthcare professional can arrange it and treat what is found.",
+    reviewed: false,
+  },
+  {
+    id: "stomach-upset",
+    title: "Upset stomach",
+    keywords: "diarrhea, diarrhoea, food poisoning, tummy, vomiting, nagsusuka, stomach ache, stomach pain, sakit ng tiyan, lbm",
+    text:
+      "An upset stomach often comes from something eaten, a virus, stress, or, for some people, the days around a period. Small sips of water or oral rehydration solution, plain food and rest usually help, and vomiting often settles in a day or two, though loose stools can last up to a week. Get medical care if vomiting lasts more than two days, if there is blood in your stool or vomit, pain that is strong or stays in one spot, a high fever, or signs of dehydration such as very dark urine or dizziness.",
     reviewed: false,
   },
   {
@@ -642,7 +722,7 @@ export const ARTICLES: readonly Article[] = [
     title: "The first few years of periods",
     keywords: "teen teenager young first years irregular puberty 14 15 16 school",
     text:
-      "In the first two or three years after periods begin, cycles are often irregular, and gaps of a few weeks to a couple of months can be ordinary while hormones settle. Tracking during this time is useful mainly for noticing your own pattern. Periods that have not started by age 15, or very heavy or very painful periods at any age, are worth a check-up.",
+      "In the first two or three years after periods begin, cycles are often irregular, and anywhere from 21 to 45 days apart is common while hormones settle. Tracking during this time is useful mainly for noticing your own pattern. Periods that have not started by age 15, periods that come more than 45 days apart, a gap of 90 days or more even once, or very heavy or very painful periods at any age, are worth a check-up.",
     reviewed: false,
   },
   {
@@ -674,7 +754,7 @@ export const ARTICLES: readonly Article[] = [
     title: "Trying to get pregnant",
     keywords: "conceive pregnant trying ttc baby fertility plan getting pregnant mabuntis",
     text:
-      "Most couples who have regular unprotected sex conceive within a year. Knowing your own cycle pattern and the signs around ovulation can help with timing. Many things affect fertility for both partners. If you are under 35 and have been trying for a year, or over 35 and trying for six months, a healthcare professional can start looking into it with you.",
+      "Most couples who have regular unprotected sex conceive within a year. Knowing your own cycle pattern and the signs around ovulation can help with timing. Many things affect fertility for both partners. If you are under 35 and have been trying for a year, or 35 or older and trying for six months, a healthcare professional can start looking into it with you. Go sooner if you are over 40, have endometriosis, or your periods are irregular or absent.",
     reviewed: false,
   },
   {
@@ -690,7 +770,7 @@ export const ARTICLES: readonly Article[] = [
     title: "Signs that need care straight away",
     keywords: "emergency urgent now hospital severe worst help immediately",
     text:
-      "Get medical help straight away if you soak a pad or tampon every hour for several hours, feel faint or pass out, have severe or sudden pelvic pain, have a fever with pelvic pain or unusual discharge, have bleeding during pregnancy, or feel very weak or breathless. These need to be seen, not tracked.",
+      "Get medical help straight away if you soak a pad or tampon every hour for several hours, feel faint or pass out, have severe or sudden pelvic pain, have a fever with pelvic pain or unusual discharge, have bleeding during pregnancy, have pain in the lower belly after a missed period or when you could be pregnant, have chest pain, or feel very weak or breathless. These need to be seen, not tracked.",
     reviewed: false,
   },
   {
@@ -698,7 +778,7 @@ export const ARTICLES: readonly Article[] = [
     title: "Urinary infections",
     keywords: "uti urine burning pee frequent bladder infection cystitis ihi",
     text:
-      "A urinary tract infection often causes burning when passing urine, needing to go often and urgently, and cloudy or strong-smelling urine. It is separate from your period, though it can happen at the same time. Drinking water helps symptoms but does not treat the infection. Pain in the back or side, fever or shivering needs prompt medical care.",
+      "A urinary tract infection often causes burning when passing urine, needing to go often and urgently, and cloudy or strong-smelling urine. It is separate from your period, though it can happen at the same time. Drinking water helps symptoms but does not treat the infection. Pain in the back or side, fever, shivering or blood in your urine needs prompt medical care. So does any sign of a urinary infection while you are pregnant.",
     reviewed: false,
   },
   {
@@ -722,7 +802,7 @@ export const ARTICLES: readonly Article[] = [
     title: "When to see a healthcare professional",
     keywords: "doctor, see a doctor, when, check up, clinic, ob, obgyn, gynecologist, worried, normal ba, should i worry, magpatingin",
     text:
-      "It is a good idea to see a healthcare professional if your periods have not started by age 15, stop for three months or more, or usually come less than 21 or more than 35 days apart. Also go if bleeding lasts more than 7 days, you soak a pad or tampon every hour, pain stops daily activities, or you bleed between periods, after sex, or after menopause. Get urgent care if you feel faint or very weak.",
+      "It is a good idea to see a healthcare professional if your periods have not started by age 15, stop for three months or more, or usually come less than 21 or more than 35 days apart (as long as 45 days can be normal in the first few years of periods). Also go if bleeding lasts more than 7 days, pain stops daily activities, or you bleed between periods, after sex, or after menopause. Get urgent care if you soak a pad or tampon every hour for several hours, or if you feel faint or very weak.",
     reviewed: false,
   },
   {
@@ -736,9 +816,9 @@ export const ARTICLES: readonly Article[] = [
   {
     id: "yeast-infection",
     title: "Thrush and yeast infections",
-    keywords: "yeast thrush itchy itching cottage cheese discharge candida",
+    keywords: "yeast thrush itchy itching cottage cheese discharge candida, itches, itchy vagina, vagina itches",
     text:
-      "Thrush is a common fungal overgrowth that can cause itching, soreness and thick white discharge. It is not a sexually transmitted infection, though it can follow antibiotics, hormone changes or irritation. A pharmacist or healthcare professional can confirm it and advise on treatment. Repeated episodes are worth investigating.",
+      "Thrush is a common fungal overgrowth that can cause itching, soreness and thick white discharge. It is not a sexually transmitted infection, though it can follow antibiotics, hormone changes or irritation. A pharmacist or healthcare professional can confirm it and advise on treatment. See a doctor rather than treating it yourself if it is your first time, you are under 16, you are pregnant or breastfeeding, or it keeps coming back.",
     reviewed: false,
   },
 ];
@@ -747,4 +827,4 @@ export const ARTICLES: readonly Article[] = [
  * Words that make a question on-topic for SikLo. A question with none of
  * these is declined rather than matched to the nearest article.
  */
-export const TOPIC_TERMS: ReadonlySet<string> = new Set(["abdomen", "abroad", "absorbent", "account", "accurate", "acne", "across", "adenomyosis", "affect", "affects", "afford", "after", "akong", "alcohol", "algorithm", "amenorrhea", "anaemia", "anemia", "antidepressant", "antok", "anxiety", "anxious", "appointment", "arm", "around", "ask", "assistant", "available", "average", "away", "baby", "bacterial", "bago", "barrier", "basal", "bath", "bathe", "bawal", "bbt", "because", "beer", "before", "began", "belly", "between", "binti", "birth", "bladder", "bleed", "bleeding", "bloated", "bloating", "blood", "bmi", "boil", "boobs", "bot", "bother", "bowel", "boyfriend", "breakout", "breakouts", "breast", "breastfeeding", "breasts", "breathless", "bring", "broke", "buntis", "caffeine", "calculation", "calendar", "candida", "cannot", "cant", "care", "cause", "cervical", "cervix", "chances", "changed", "changing", "chart", "chat", "cheese", "chest", "chin", "chlamydia", "choose", "clean", "clot", "clots", "coffee", "coil", "come", "compress", "conceive", "conception", "condom", "condoms", "constipation", "consult", "contraception", "contraceptive", "control", "copper", "cortisol", "cottage", "cramp", "cramping", "cramps", "cravings", "crying", "cup", "cups", "cycle", "cycles", "cyst", "cystitis", "cysts", "dalaw", "date", "degrees", "delay", "delete", "delivery", "depo", "depressed", "depression", "desire", "diarrhea", "dibdib", "didnt", "different", "dinadatnan", "disc", "discharge", "dizziness", "douche", "drive", "drugs", "dry", "dugo", "dumating", "during", "dysmenorrhea", "dysphoric", "easing", "eating", "egg", "ehersisyo", "embarrassed", "emergency", "emotional", "end", "endo", "endometrial", "endometriosis", "endometrium", "enlarged", "estimate", "estimates", "estrogen", "every", "exam", "exams", "excess", "exhausted", "explain", "faint", "fainting", "fallopian", "family", "fatigue", "fertile", "fertility", "fever", "few", "fibroid", "fibroids", "fishy", "flash", "flashes", "flight", "flow", "fluid", "flushes", "follicular", "forgot", "forties", "frequent", "gaano", "gain", "gamot", "gas", "getting", "giving", "gonorrhea", "growth", "gulay", "gynecologist", "happen", "happens", "head", "headache", "headaches", "health", "healthcare", "healthy", "helpful", "hilo", "hirsutism", "hita", "holiday", "hopeless", "hormonal", "hormone", "hormones", "horny", "hospital", "hour", "husband", "hygiene", "hyperthyroid", "hypothyroid", "ihi", "ilista", "immediately", "implant", "implants", "important", "inconvenience", "infection", "infections", "information", "injection", "injections", "insert", "inserted", "insomnia", "intercourse", "interest", "iron", "irregular", "irritable", "itch", "iud", "iyakin", "jelly", "jet", "kabag", "kain", "katagal", "kept", "kid", "kinds", "kit", "kulang", "kulay", "lactation", "lag", "laro", "leak", "left", "leg", "length", "libido", "lightheaded", "ligo", "likely", "likod", "limits", "line", "lining", "lochia", "log", "logged", "logging", "loose", "loss", "lumps", "lunas", "lungkot", "luteal", "maasim", "mabaho", "mabuntis", "magpatingin", "makati", "makatulog", "malakas", "maligo", "malunggay", "mama", "managing", "matter", "meals", "medication", "medicine", "medicines", "menarche", "menopausal", "menopause", "mens", "menses", "menstrual", "menstrualcup", "menstruate", "menstruation", "meron", "mid", "migraine", "milk", "miscarriage", "missed", "mittelschmerz", "mom", "monthly", "moody", "most", "mother", "mucus", "muscle", "myoma", "myth", "myths", "nagka", "nahihiya", "namuong", "nanay", "napkin", "nasusuka", "nauseous", "neck", "negative", "not", "note", "nurse", "nursing", "nutrition", "obgyn", "odor", "oily", "older", "opk", "options", "orange", "out", "outside", "ovarian", "ovaries", "ovary", "ovulate", "ovulating", "ovulation", "ovulatory", "ovum", "pabago", "pad", "pads", "pagkain", "pagod", "pagreregla", "painkiller", "pale", "pamahiin", "pampawala", "panganganak", "panic", "panties", "pantyliner", "pantyliners", "parents", "partner", "patak", "pcos", "pee", "pelvic", "perimenopause", "period", "periods", "phase", "phases", "pill", "pills", "pimple", "pimples", "plan", "planning", "pmdd", "pms", "polycystic", "poop", "positive", "postpartum", "predict", "prediction", "predictor", "pregnancy", "pregnant", "premenstrual", "prepare", "preparing", "pressure", "prevent", "privacy", "private", "problema", "product", "products", "professional", "progesterone", "protection", "puberty", "purpose", "puson", "puti", "puyat", "questions", "rage", "ran", "rash", "reason", "record", "regla", "regular", "reliable", "relief", "relieve", "reliever", "remedies", "remedy", "return", "reusable", "rise", "risk", "running", "sac", "screening", "secure", "see", "sees", "severe", "sex", "sexually", "sharp", "shock", "shower", "shy", "sign", "signs", "siklo", "silicone", "skipped", "sleepy", "soaking", "soap", "sobrang", "sour", "sport", "spot", "spotting", "std", "sterilize", "steroid", "sti", "sticky", "stomach", "stool", "stored", "straight", "stressed", "stretchy", "strip", "sugar", "sunburn", "supplies", "support", "sweats", "swimming", "swollen", "symptoms", "syndrome", "tae", "tagihawat", "talking", "tampon", "tampons", "teenager", "temp", "temperature", "testing", "texture", "thermometer", "thigh", "thinner", "throwing", "thrush", "thyroid", "tips", "tiredness", "too", "totoo", "toxic", "track", "tracking", "transmitted", "trust", "trying", "tss", "ttc", "ulo", "ultrasound", "unang", "understand", "underwear", "unpredictable", "unprotected", "upset", "urgent", "urinary", "urine", "useful", "using", "usually", "uterine", "uterus", "uti", "vagina", "vaginal", "vaginosis", "varies", "vegetables", "very", "visit", "vital", "vomit", "vomiting", "vulva", "warning", "wash", "washable", "wet", "while", "window", "wine", "womb", "workout", "worst", "worth", "yeast", "yoga", "you", "your", "zone"]);
+export const TOPIC_TERMS: ReadonlySet<string> = new Set(["abdomen", "absorbent", "acne", "adenomyosis", "alcohol", "always", "amenorrhea", "anaemia", "anemia", "antidepressant", "antok", "anxiety", "anxious", "appetite", "appointment", "attack", "baby", "bacterial", "balisa", "baog", "barrier", "basal", "bawal", "bbt", "belly", "birth", "bladder", "bleed", "bleeding", "bloated", "bloating", "blood", "bmi", "boobs", "bowel", "breakout", "breakouts", "breast", "breastfeeding", "breasts", "breathless", "bukol", "buntis", "caffeine", "cancer", "candida", "cervical", "cervix", "chest", "chills", "chin", "chlamydia", "chocolate", "clot", "clots", "conceive", "conceiving", "conception", "condom", "condoms", "constipation", "contraception", "contraceptive", "cortisol", "cough", "coughing", "coughs", "cramp", "cramping", "cramps", "crave", "craving", "cravings", "crying", "cup", "cups", "cycle", "cycles", "cyst", "cystitis", "cysts", "dalaw", "dehydrated", "dehydration", "depo", "depressed", "depression", "diarrhea", "diarrhoea", "dibdib", "dinadatnan", "discharge", "dizziness", "dizzy", "douche", "dugo", "dumating", "dysmenorrhea", "dysphoric", "ease", "egg", "ehersisyo", "emergency", "emotional", "endo", "endometrial", "endometriosis", "endometrium", "estimate", "estimates", "estrogen", "exhausted", "faint", "fainting", "fallopian", "fatigue", "fertile", "fertility", "fever", "fibroid", "fibroids", "fishy", "flashes", "flow", "flu", "fluid", "flushes", "follicular", "frequent", "gamot", "gonorrhea", "gulay", "gutom", "gynecologist", "gynecology", "headache", "headaches", "health", "healthcare", "hilo", "hirsutism", "hita", "hopeless", "hormonal", "hormone", "hormones", "horny", "hospital", "hpv", "hunger", "hungry", "hygiene", "hyperthyroid", "hypothyroid", "hysterectomy", "ihi", "implant", "implants", "infection", "infections", "infertile", "infertility", "injection", "injections", "inserted", "insomnia", "intercourse", "iron", "irregular", "irritable", "itches", "iud", "iyakin", "kabag", "kinakabahan", "lactation", "lagnat", "lbm", "leg", "libido", "lightheaded", "ligo", "likod", "lining", "lochia", "log", "logged", "logging", "lonely", "lump", "lumps", "lunas", "lungkot", "luteal", "maasim", "mabaho", "mabuntis", "magpatingin", "makati", "makatulog", "maligo", "malunggay", "manage", "medication", "medicine", "medicines", "menarche", "menopausal", "menopause", "mens", "menses", "menstrual", "menstrualcup", "menstruate", "menstruation", "migraine", "miscarriage", "missed", "mittelschmerz", "monthly", "mood", "moods", "moody", "mucus", "myoma", "nagsusuka", "namuong", "napkin", "nasusuka", "nausea", "nauseous", "nervous", "nipple", "nose", "nurse", "nursing", "nutrition", "obgyn", "obstetrician", "odor", "oily", "opk", "ovarian", "ovaries", "ovary", "overthinking", "ovulate", "ovulating", "ovulation", "ovulatory", "ovum", "pabago", "pad", "pads", "pagod", "pagreregla", "painkiller", "pale", "pamahiin", "pampawala", "panganganak", "panic", "panties", "pantyliner", "pantyliners", "pap", "patak", "pcos", "pee", "pelvic", "perimenopause", "period", "periods", "phase", "phases", "pill", "pills", "pimple", "pimples", "pmdd", "pmos", "pms", "poisoning", "polycystic", "poop", "postpartum", "predict", "prediction", "pregnancy", "pregnant", "premenstrual", "progesterone", "protection", "puberty", "puson", "puyat", "rage", "rash", "regla", "relief", "relieve", "reliever", "remedies", "remedy", "reusable", "runny", "screening", "sex", "sexually", "sick", "siklo", "sinat", "sipon", "skipped", "sleep", "sleeping", "sleepy", "smear", "soaking", "spotting", "std", "sterilize", "sti", "sticky", "stomach", "stool", "stress", "stressed", "stretchy", "sweats", "swollen", "symptom", "symptoms", "syndrome", "tae", "tagihawat", "tampon", "tampons", "teenager", "temp", "temperature", "thermometer", "thigh", "thinner", "thirsty", "throat", "throwing", "thrush", "thyroid", "tired", "tiredness", "tiyan", "toxic", "tracking", "trangkaso", "transmitted", "tss", "ttc", "tummy", "ubo", "uhaw", "ulo", "ultrasound", "underwear", "unprotected", "urinary", "urine", "uterine", "uterus", "uti", "vaccine", "vagina", "vaginal", "vaginosis", "vegetables", "vomit", "vomiting", "vulva", "washable", "wet", "womb", "workout", "yeast", "yoga"]);

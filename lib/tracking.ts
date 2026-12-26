@@ -5,6 +5,8 @@
  * The shape mirrors the daily_log and intimacy_log tables in backend/schema.sql
  * so the web app, the phone app and the Python service read one model.
  */
+import { announceSave } from './saved';
+
 
 // ---------- What a day can hold ----------
 export type LogKind = 'flow' | 'mood' | 'symptoms' | 'temp';
@@ -24,11 +26,22 @@ export const SYMPTOM_OPTIONS = [
   'Fatigue', 'Acne', 'Diarrhoea', 'Constipation', 'Dizziness', 'Food cravings',
 ] as const;
 
+/** How strong pain was, in words rather than a score out of ten. */
+export type PainLevel = 'mild' | 'moderate' | 'severe';
+export const PAIN_OPTIONS: { value: PainLevel; label: string }[] = [
+  { value: 'mild', label: 'Mild' },
+  { value: 'moderate', label: 'Moderate' },
+  { value: 'severe', label: 'Severe' },
+];
+const isPain = (v: unknown): v is PainLevel => PAIN_OPTIONS.some((o) => o.value === v);
+
 /** One day of logging. Every field is optional; an empty entry is not kept. */
 export interface DayEntry {
   flow?: FlowLevel;
   moods: string[];
   symptoms: string[];
+  /** Kept with the symptoms it goes with. */
+  pain?: PainLevel;
   /** Body temperature in °C, as read. */
   tempC?: number;
   note: string;
@@ -42,19 +55,20 @@ export function loggedKinds(entry: DayEntry | undefined): LogKind[] {
   const kinds: LogKind[] = [];
   if (entry.flow) kinds.push('flow');
   if (entry.moods.length) kinds.push('mood');
-  if (entry.symptoms.length) kinds.push('symptoms');
+  if (entry.symptoms.length || entry.pain) kinds.push('symptoms');
   if (entry.tempC !== undefined) kinds.push('temp');
   return kinds;
 }
 
 export const entryIsEmpty = (entry: DayEntry) =>
-  !entry.flow && !entry.moods.length && !entry.symptoms.length && entry.tempC === undefined && !entry.note.trim();
+  !entry.flow && !entry.moods.length && !entry.symptoms.length && !entry.pain && entry.tempC === undefined && !entry.note.trim();
 
 /** A short readable summary, for the calendar day sheet and the assistant. */
 export function describeEntry(entry: DayEntry): string {
   const bits: string[] = [];
   if (entry.flow) bits.push(`${entry.flow} flow`);
   if (entry.symptoms.length) bits.push(entry.symptoms.join(', ').toLowerCase());
+  if (entry.pain) bits.push(`${entry.pain} pain`);
   if (entry.moods.length) bits.push(entry.moods.join(', ').toLowerCase());
   if (entry.tempC !== undefined) bits.push(`${entry.tempC.toFixed(1)}°C`);
   return bits.join(' · ');
@@ -146,6 +160,7 @@ function readEntries(raw: Partial<Tracking> & { logs?: unknown }): Record<string
         flow: e?.flow,
         moods: Array.isArray(e?.moods) ? e.moods : [],
         symptoms: Array.isArray(e?.symptoms) ? e.symptoms : [],
+        pain: isPain(e?.pain) ? e.pain : undefined,
         tempC: typeof e?.tempC === 'number' ? e.tempC : undefined,
         note: typeof e?.note === 'string' ? e.note : '',
       };
@@ -172,6 +187,10 @@ export function loadTracking(): Tracking {
   }
 }
 
+let stored = true;
+/** False when the last change could not be written, so a screen never says "Saved" when it was not. */
+export const lastSaveWorked = () => stored;
+
 /** Apply a change and save it. Returns the new state. */
 export function saveTracking(change: (t: Tracking) => void): Tracking {
   const t = loadTracking();
@@ -181,8 +200,12 @@ export function saveTracking(change: (t: Tracking) => void): Tracking {
     if (entryIsEmpty(entry)) delete t.entries[date];
   }
   try {
-    local()?.setItem(TRACKING_KEY, JSON.stringify(t));
+    const s = local();
+    s?.setItem(TRACKING_KEY, JSON.stringify(t));
+    stored = s !== null;
+    announceSave();
   } catch {
+    stored = false;
     /* storage blocked: the change still shows for this visit */
   }
   return t;

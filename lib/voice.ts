@@ -5,12 +5,14 @@
  * for "Hey SikLo". When it matches, whatever follows in the same breath is
  * treated as the question; if nothing follows, SikLo waits for the next phrase.
  *
- * Offline: speech synthesis (the reply) uses voices already on the device.
- * Speech recognition is on-device only where the browser offers it, which this
- * module requests when the option exists; elsewhere the browser may send audio
- * to its own service, so `recognitionIsLocal()` reports which applies and the
- * screen says so plainly rather than implying privacy it cannot guarantee.
+ * Private or not at all: most browsers send speech to their own servers to be
+ * recognised. SikLo promises that questions stay on the device, so listening is
+ * only offered where the browser confirms it can recognise speech on the device
+ * (`canListenPrivately`). Everywhere else the microphone is left out. Replies are
+ * read out only with a voice installed on the device.
  */
+import { isNative } from './native';
+
 export type ListenState = 'off' | 'waiting' | 'question' | 'error';
 
 /** "Hey SikLo", and the ways speech engines usually mishear it. */
@@ -54,12 +56,22 @@ const recognitionCtor = (): Ctor | null => {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 };
 
-export const canListen = () => recognitionCtor() !== null;
-export const canSpeak = () => typeof speechSynthesis !== 'undefined';
+const LANGS = ['en-PH', 'en-US'];
+let listenLang: string | null = null;
 
-/** True only when the browser confirmed it will keep the audio on the device. */
-let localRecognition = false;
-export const recognitionIsLocal = () => localRecognition;
+/** Whether speech can be recognised without audio leaving the device. Asked, never assumed. */
+export async function canListenPrivately(): Promise<boolean> {
+  if (isNative()) return false;   // phone web views do not offer it, and some fail badly when asked
+  const ctor = recognitionCtor() as (Ctor & { available?(o: { langs: string[]; processLocally: boolean }): Promise<string> }) | null;
+  if (!ctor || typeof ctor.available !== 'function' || !('processLocally' in ctor.prototype)) return false;
+  for (const lang of LANGS) {
+    try {
+      if ((await ctor.available({ langs: [lang], processLocally: true })) === 'available') { listenLang = lang; return true; }
+    } catch { /* not this one */ }
+  }
+  return false;
+}
+export const canSpeak = () => typeof speechSynthesis !== 'undefined';
 
 export interface Listener {
   /** Wait for "Hey SikLo". */
@@ -79,10 +91,11 @@ export interface ListenerOptions {
   onState?(state: ListenState, detail?: string): void;
 }
 
-/** Microphone control, or null when this browser cannot listen. */
+/** Microphone control, or null unless `canListenPrivately` has said yes. */
 export function createListener(opts: ListenerOptions): Listener | null {
   const available = recognitionCtor();
-  if (!available) return null;
+  if (!available || !listenLang) return null;
+  const lang = listenLang;
   const Recognition: Ctor = available; // hoisted helpers below need the non-null type
 
   let mode: 'wake' | 'question' | 'off' = 'off';
@@ -97,14 +110,11 @@ export function createListener(opts: ListenerOptions): Listener | null {
 
   function build(): SpeechRecognitionLike {
     const r = new Recognition();
-    r.lang = 'en-PH';
+    r.lang = lang;
+    r.processLocally = true;   // never the browser maker's servers
     r.continuous = true;
     r.interimResults = true;
     r.maxAlternatives = 1;
-    // Chrome can keep recognition on the device; ask for it where supported
-    if ('processLocally' in r) {
-      try { r.processLocally = true; localRecognition = true; } catch { localRecognition = false; }
-    }
     r.onresult = (e) => {
       let finalText = '';
       let partial = '';
@@ -186,9 +196,11 @@ export function speak(text: string): void {
     const u = new SpeechSynthesisUtterance(text.replace(/\s+/g, ' ').trim());
     u.rate = 1;
     u.pitch = 1;
-    const voice = speechSynthesis.getVoices().find((v) => v.lang === 'en-PH')
-      ?? speechSynthesis.getVoices().find((v) => v.lang.startsWith('en'));
-    if (voice) u.voice = voice;
+    // Some browsers also list voices that send the text to a server to be spoken
+    const local = speechSynthesis.getVoices().filter((v) => v.localService);
+    const voice = local.find((v) => v.lang === 'en-PH') ?? local.find((v) => v.lang.startsWith('en'));
+    if (!voice) return;
+    u.voice = voice;
     speechSynthesis.speak(u);
   } catch { /* speaking is a nicety; never let it break the answer */ }
 }

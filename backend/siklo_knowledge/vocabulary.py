@@ -28,7 +28,7 @@ GENERIC = {
     "colour", "color", "light", "heavy", "low", "high", "big", "large", "small", "thick", "thin", "strong",
     "lower", "upper", "side", "one", "two", "back", "front",
     "pain", "painful", "ache", "hurt", "hurts", "sore", "tender", "itchy", "itching", "burning", "smell",
-    "tired", "dizzy", "hot", "cold", "weak", "sick", "nausea", "stress", "sleep", "mood", "energy",
+    "hot", "cold", "weak", "energy",
     # generic question and body words
     "what", "why", "how", "when", "where", "which", "who", "can", "should", "would", "could", "does", "did",
     "is", "are", "am", "do", "i", "my", "me", "it", "the", "a", "an", "and", "or", "to", "of", "in", "on",
@@ -42,6 +42,29 @@ GENERIC = {
     "night", "morning", "evening", "age", "body", "home", "office", "class", "bag", "app", "phone",
     "device", "data", "gym", "walk", "run", "heat", "young", "teen", "adult", "person", "people",
     "life", "stage", "rest", "move", "movement",
+    # words the article keywords use in passing, which say nothing about the subject
+    "abroad", "account", "accurate", "across", "affect", "affects", "afford", "after", "algorithm", "around", "ask",
+    "assistant", "available", "average", "away", "because", "beer", "before", "began", "between", "boil", "bother",
+    "boyfriend", "bring", "broke", "calculation", "calendar", "cannot", "cant", "care", "cause", "chances", "changed",
+    "changing", "chart", "chat", "cheese", "choose", "clean", "coffee", "come", "consult", "control", "copper",
+    "cottage", "counts", "couples", "date", "degrees", "delay", "delete", "delivery", "desire", "didnt", "different",
+    "drive", "drugs", "dry", "during", "easing", "eating", "embarrassed", "end", "enlarged", "every", "exam", "exams",
+    "excess", "explain", "family", "few", "flash", "flight", "forgot", "forties", "gain", "gas", "getting", "giving",
+    "growth", "happen", "happens", "head", "healthy", "helpful", "holiday", "hour", "husband", "immediately",
+    "important", "inconvenience", "information", "insert", "interest", "itch", "jelly", "jet", "kept", "kid", "kinds",
+    "kit", "knowing", "lag", "laro", "leak", "left", "length", "likely", "limits", "line", "loose", "loss", "mama",
+    "managing", "matter", "meals", "mid", "milk", "mom", "most", "mother", "muscle", "myth", "myths", "nanay",
+    "neck", "negative", "not", "note", "older", "options", "orange", "out", "outside", "parents", "partner", "plan",
+    "planning", "positive", "predictor", "prepare", "preparing", "pressure", "prevent", "privacy", "private",
+    "problem", "problems", "problema", "product", "products", "professional", "purpose", "questions", "ran", "reason",
+    "record", "reliable", "return", "rise", "risk", "running", "secure", "see", "sees", "severe", "sharp", "shock",
+    "shower", "shy", "sign", "signs", "soap", "sour", "sport", "spot", "stored", "straight", "strip", "sugar",
+    "supplies", "support", "swimming", "talking", "testing", "texture", "tips", "too", "totoo", "track", "trouble",
+    "trust", "trying", "understand", "unpredictable", "upset", "urgent", "useful", "using", "usually", "via", "varies",
+    "very", "visit", "vital", "warning", "wash", "while", "window", "wine", "worst", "worth", "you", "your", "zone",
+    "akong", "bago", "binti", "bot", "gaano", "ilista", "katagal", "kulang", "kulay", "malakas", "meron", "nagka",
+    "nahihiya", "pagkain", "kain", "puti", "sobrang", "unang", "regular", "helps", "arm", "coil", "compress", "bath",
+    "bathe", "young", "sac", "disc", "steroid", "silicone", "sunburn", "purposes",
     # Filipino and Taglish generics
     "ba", "ang", "ng", "sa", "ako", "ko", "na", "po", "yung", "mga", "bakit", "ano", "kailan", "paano",
     "hindi", "masakit", "sakit", "mabuti", "pwede", "gusto", "may", "wala", "lang", "din", "rin",
@@ -57,6 +80,9 @@ CURATED = {
     # bleeding and flow
     "bleeding", "bleed", "flow", "spotting", "clots", "clot", "discharge", "mucus", "tampon", "tampons",
     "pad", "pads", "napkin", "cup", "menstrualcup", "pantyliner", "pantyliners",
+    # symptoms and general health people ask about by name
+    "sleep", "tired", "dizzy", "sick", "nausea", "stress", "mood", "moods", "symptom", "symptoms", "appetite",
+    "headache", "insomnia", "hormone", "hormones", "luteal", "follicular", "phase", "phases", "irregular",
     # symptoms specific to the domain
     "cramp", "cramps", "cramping", "dysmenorrhea", "pms", "pmdd", "bloating", "mittelschmerz",
     # conditions
@@ -66,9 +92,9 @@ CURATED = {
     # fertility, contraception, pregnancy
     "fertile", "fertility", "conceive", "conception", "pregnant", "pregnancy", "contraception",
     "contraceptive", "condom", "condoms", "pill", "pills", "iud", "implant", "injection", "depo",
-    "miscarriage", "breastfeeding", "lactation", "intercourse", "sex",
+    "miscarriage", "hysterectomy", "gynecology", "obstetrician", "breastfeeding", "lactation", "intercourse", "sex",
     # tracking vocabulary
-    "track", "tracking", "log", "logged", "logging", "predict", "prediction", "estimate", "siklo",
+    "tracking", "log", "logged", "logging", "predict", "prediction", "estimate", "siklo",
     # Filipino and Taglish, domain-specific
     "regla", "mens", "dalaw", "buntis", "puson", "dugo", "patak", "pagreregla", "panganganak",
 }
@@ -115,7 +141,17 @@ def load_terms(conn: sqlite3.Connection, terms: dict[str, str]) -> None:
         conn.executemany("INSERT INTO topic_term(term, source) VALUES(?,?)", sorted(terms.items()))
 
 
+#: Everyday words that are only about health together ("doctor" alone is not).
+#: Mirrored by CARE in lib/intents.ts.
+CARE = re.compile(
+    r"\b(see|visit|need|go to|talk to|find) (a |an |my |the )?(doctor|ob|obgyn|midwife|clinic|hospital|nurse)\b"
+    r"|\b(urgent|emergency|medical) care\b|\bcheck ?up\b"
+)
+
+
 def is_on_topic(question: str, terms: set[str]) -> bool:
     """True when the question mentions anything SikLo is actually about."""
+    if CARE.search(" ".join(tokens(question))):
+        return True
     stemmed = {stem(t) for t in terms}
     return any(word in terms or stem(word) in stemmed for word in tokens(question))

@@ -10,14 +10,28 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.checks.json",
     "test": "node build.mjs --check",
     "knowledge": "cd backend && python3 -m siklo_knowledge.build",
-    "knowledge:test": "cd backend && python3 -m pytest -q"
+    "knowledge:test": "cd backend && python3 -m pytest -q",
+    "app:sync": "node build.mjs --native && cap sync",
+    "app:android": "npm run app:sync && cap open android",
+    "app:ios": "npm run app:sync && cap open ios"
   },
   "devDependencies": {
+    "@capacitor/cli": "9.2.1",
+    "@fontsource-variable/plus-jakarta-sans": "6.0.0",
     "@types/node": "26.1.2",
+    "@wllama/wllama": "4.1.0",
+    "@wllama/wllama-compat": "4.1.0",
     "esbuild": "0.28.2",
     "typescript": "6.0.3"
   },
   "engines": {
     "node": ">=22"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.1",
+    "@capacitor/app": "9.0.3",
+    "@capacitor/core": "9.2.1",
+    "@capacitor/ios": "9.2.1",
+    "@capacitor/preferences": "9.0.3"
   }
 }
