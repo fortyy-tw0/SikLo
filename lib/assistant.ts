@@ -194,9 +194,13 @@ function nextPeriod(v: CycleView): Reply {
     return { basis: ['records'], text: `I cannot estimate yet. SikLo waits for three complete cycles so it never guesses, and you have ${plural(v.prediction.cycles_used, 'complete cycle')} recorded so far. Adding earlier start dates in Profile would help.` };
   }
   const days = diffDays(parseDate(v.today), parseDate(v.next.likely));
-  if (days < 0) {
+  if (v.today > v.next.to) {
     return { basis: ['estimate', 'records'], next: ['Why is my period late?', 'Is my cycle regular?'],
-      text: `Your period was estimated around ${fmt(v.next.likely)}, which was ${plural(-days, 'day')} ago, and no new period has been recorded since. If it has started, add the date and I will update the estimate. If it has not, cycles do shift, and the estimate can be off.` };
+      text: `Your period was estimated between ${fmt(v.next.from)} and ${fmt(v.next.to)}, and no new period has been recorded since. If it has started, add the date and I will update the estimate. If it has not, cycles do shift, and the estimate can be off.` };
+  }
+  if (v.today >= v.next.from) {
+    return { basis: ['estimate'], next: ['How accurate is this estimate?', 'What helps with cramps?'],
+      text: `Your period could start any day now. It ${days < 0 ? 'was' : 'is'} estimated around ${fmt(v.next.likely)}, and anywhere from ${fmt(v.next.from)} to ${fmt(v.next.to)} would be ordinary. If it has started, add the date and I will update the estimate.` };
   }
   const when = days > 1 ? `in about ${plural(days, 'day')}` : days === 1 ? 'tomorrow' : 'today';
   const range = v.next.from === v.next.to ? '' : `, most likely between ${fmt(v.next.from)} and ${fmt(v.next.to)}`;
@@ -219,10 +223,16 @@ function late(v: CycleView, askingWhy: boolean): Reply {
   const days = diffDays(parseDate(v.next.likely), parseDate(v.today));
   if (days <= 0) {
     return { basis: ['estimate'], next: ['When is my next period?', 'Why do periods come late?'],
-      text: `You are not late by SikLo's estimate. Your period is expected around ${fmt(v.next.likely)}${v.next.to > v.next.likely ? `, and anywhere up to ${fmt(v.next.to)} fits your recent cycles` : ''}.` };
+      text: `You are not late by SikLo's estimate. Your period is expected around ${fmt(v.next.likely)}${v.next.to > v.next.likely ? `, and anywhere up to ${fmt(v.next.to)} would still be ordinary` : ''}.` };
   }
-  const inside = v.today <= v.next.to ? ` That is still inside your usual range, which runs to ${fmt(v.next.to)}.` : '';
-  const lead = `Your period was estimated around ${fmt(v.next.likely)}, so it is about ${plural(days, 'day')} later than that estimate.${inside}`;
+  if (v.today <= v.next.to) {
+    const lead = `Not late yet by SikLo's estimate. The middle of it was ${fmt(v.next.likely)}, ${plural(days, 'day')} ago, but anywhere up to ${fmt(v.next.to)} would still be ordinary.`;
+    return askingWhy
+      ? { basis: ['estimate', 'library'], next, reword: true, article: 'missed-period', text: `${lead} ${LATE_REASONS}` }
+      : { basis: ['estimate'], next: ['Why do periods come late?', 'When is my next period?'], text: `${lead} If you could be pregnant, a test is the only way to know.` };
+  }
+  const over = diffDays(parseDate(v.next.to), parseDate(v.today));
+  const lead = `Your period was estimated between ${fmt(v.next.from)} and ${fmt(v.next.to)}, so it is ${plural(over, 'day')} past that range. One later cycle is common.`;
   return askingWhy
     ? { basis: ['estimate', 'library'], next, reword: true, article: 'missed-period', text: `${lead} I cannot tell you the cause. ${LATE_REASONS}` }
     : { basis: ['estimate'], next: ['Why is my period late?', ...next.slice(0, 1)],
@@ -474,7 +484,7 @@ const APP_HELP: Record<AppHelp, { text: string; next: string[] }> = {
     next: ['What should I log?', 'What can this app do?'],
   },
   accuracy: {
-    text: 'SikLo takes the middle value of your last few cycle lengths and counts forward from your last period. It shows a range from your shortest to longest recent cycle, because no app can know the exact day. It needs three complete cycles first, and it updates each time you record a new period. It is never a guarantee, and it is not birth control.',
+    text: 'SikLo takes the middle value of your last few cycle lengths and counts forward from your last period. It shows a range of days that allows for how much your cycles have varied and how much most people\'s do, because no app can know the exact day. It needs three complete cycles first, and it updates each time you record a new period. It is never a guarantee, and it is not birth control.',
     next: ['When is my next period?', 'Is my cycle regular?'],
   },
   prediction_vs_record: {

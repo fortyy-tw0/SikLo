@@ -92,12 +92,13 @@ export function estimatedDays(view: CycleView | null): {
 
   const predicted = new Set<string>();
   if (view.next) {
-    // The whole window the period could start in, plus its likely length
+    // Every day it could reasonably start, and the likely period itself
     const span = view.prediction.expected_duration ?? view.periodDays;
     let d = parseDate(view.next.from);
-    const last = addDays(parseDate(view.next.to), Math.max(0, span - 1));
+    const likelyEnd = toISO(addDays(parseDate(view.next.likely), Math.max(0, span - 1)));
+    const last = likelyEnd > view.next.to ? likelyEnd : view.next.to;
     let guard = 0;
-    while (toISO(d) <= toISO(last) && guard++ < 60) { predicted.add(toISO(d)); d = addDays(d, 1); }
+    while (toISO(d) <= last && guard++ < 60) { predicted.add(toISO(d)); d = addDays(d, 1); }
   }
 
   const fertile = new Set<string>();

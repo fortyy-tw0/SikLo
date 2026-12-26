@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { averageCycle, averagePeriod, buildCycleView, ringFor, variation } from './cycleView';
+import { averageCycle, averagePeriod, buildCycleView, daysEitherWay, ringFor, variation } from './cycleView';
 import type { Period } from './types';
 
 const p = (start: string, days = 5): Period => {
   const end = new Date(new Date(start + 'T00:00:00Z').getTime() + (days - 1) * 86_400_000).toISOString().slice(0, 10);
   return { start_date: start, end_date: end, kind: 'period', end_state: 'ended', flow_level: null };
 };
-// Starts 28, 29, 28, 28 days apart -> median 28, window 28–29
+// Starts 28, 29, 28, 28 days apart -> median 28, and 3 days either way
 const REGULAR = ['2026-07-02', '2026-07-30', '2026-08-28', '2026-09-25', '2026-10-23'].map((s) => p(s));
 
 test('no periods -> no view', () => {
@@ -33,28 +33,41 @@ test('regular cycles: estimate from the backend engine, fertile window before ov
   const v = buildCycleView(REGULAR, '2026-11-02', null)!;
   assert.equal(v.cycleDay, 11);
   assert.equal(v.length, 28);
-  assert.deepEqual(v.next, { likely: '2026-11-20', from: '2026-11-20', to: '2026-11-21' });
+  assert.deepEqual(v.next, { likely: '2026-11-20', from: '2026-11-17', to: '2026-11-23' });
   assert.equal(v.ovulationDay, 14);
   assert.deepEqual(v.fertile, [9, 14]);
   assert.equal(v.phase, 'Fertile window');
-  assert.equal(v.confidence, 3);
+  assert.equal(v.confidence, 2); // four matching cycles are not enough for "high"
 });
 
 test('phases across the cycle', () => {
   assert.equal(buildCycleView(REGULAR, '2026-10-30', null)!.phase, 'Follicular'); // day 8
   assert.equal(buildCycleView(REGULAR, '2026-11-10', null)!.phase, 'Luteal'); // day 19
-  assert.equal(buildCycleView(REGULAR, '2026-11-22', null)!.phase, 'Late'); // day 31 > 28
+  assert.equal(buildCycleView(REGULAR, '2026-11-23', null)!.phase, 'Luteal'); // last day of the range
+  assert.equal(buildCycleView(REGULAR, '2026-11-24', null)!.phase, 'Late');
 });
 
-test('confirmed ovulation tightens the next period to ±1 day', () => {
+test('confirmed ovulation moves the next period, give or take 2 days', () => {
   const ov = { cycle_start: '2026-10-23', day: 16, signs: ['lh', 'bbt'] as const };
   const v = buildCycleView(REGULAR, '2026-11-08', { ...ov, signs: [...ov.signs] })!;
   assert.equal(v.length, 30);
-  assert.deepEqual(v.next, { likely: '2026-11-22', from: '2026-11-21', to: '2026-11-23' });
+  assert.deepEqual(v.next, { likely: '2026-11-22', from: '2026-11-20', to: '2026-11-24' });
   assert.equal(v.ovulationDay, 16);
   assert.equal(v.confidence, 3);
   // one sign -> medium
   assert.equal(buildCycleView(REGULAR, '2026-11-08', { cycle_start: '2026-10-23', day: 16, signs: ['cm'] })!.confidence, 2);
+});
+
+test('the range allows for luck in a short history, and never shrinks below what was recorded', () => {
+  assert.equal(daysEitherWay([28, 28, 28], 28), 3);
+  assert.equal(daysEitherWay([28, 28, 28, 28, 28, 28], 28), 2);
+  assert.ok(daysEitherWay([24, 31, 28], 28) > 3);
+  assert.equal(daysEitherWay([28, 28, 60], 28), 7); // one missing date does not make the range useless
+  const seven = ['2026-04-01', '2026-04-29', '2026-05-27', '2026-06-24', '2026-07-22', '2026-08-19', '2026-09-16'].map((s) => p(s));
+  assert.equal(buildCycleView(seven, '2026-09-20', null)!.confidence, 3);
+  const wide = buildCycleView(['2026-05-01', '2026-05-25', '2026-06-22', '2026-08-01'].map((s) => p(s)), '2026-08-05', null)!;
+  assert.deepEqual(wide.prediction.cycle_range, [24, 40]);
+  assert.ok(wide.next!.from <= '2026-08-25' && wide.next!.to >= '2026-09-10');
 });
 
 test('ovulation confirmed for an earlier cycle is ignored', () => {

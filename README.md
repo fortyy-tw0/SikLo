@@ -57,8 +57,8 @@ temperature, plus intercourse with only the details that matter clinically:
 whether protection was used, and anything you noticed such as pain or bleeding
 afterwards. Everything is optional and nothing is required to keep using it.
 
-**Estimates your next period honestly.** SikLo shows a range from your shortest
-to your longest recent cycle, not a single confident date, and it says how sure
+**Estimates your next period honestly.** SikLo shows a range of days,
+wide enough for how much your cycles (and most people's) vary, not a single confident date, and it says how sure
 it is and why. It refuses to estimate at all until you have three complete
 cycles recorded, because an estimate from one or two cycles is a guess wearing a
 number. It never tells you which days are "safe" from pregnancy, because that
@@ -141,7 +141,7 @@ npm install
 npm run dev            # http://localhost:8000
 npm run build          # production build into dist/
 npm run typecheck      # strict TypeScript
-npm test               # 185 checks: prediction, calendar, insights, safety, assistant, patterns
+npm test               # 186 checks: prediction, calendar, insights, safety, assistant, patterns
 npm run knowledge      # rebuild the health library (Python 3 + SQLite)
 npm run knowledge:test # 65 checks on the library and the topic rules
 ```
