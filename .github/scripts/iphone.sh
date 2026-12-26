@@ -14,4 +14,5 @@ xcrun simctl install "$ID" build/ios/Build/Products/Debug-iphonesimulator/App.ap
 export MAESTRO_DRIVER_STARTUP_TIMEOUT=180000
 (cd out && maestro --device "$ID" test --debug-output debug "$ROOT/.maestro/siklo.yaml"); RESULT=$?
 xcrun simctl io "$ID" screenshot out/last-screen.png
+[ $RESULT = 0 ] || maestro --device "$ID" hierarchy 2>/dev/null | grep -oE '"(text|accessibilityText|hintText)" : "[^"]+"' | sort -u > out/on-screen.txt
 exit $RESULT

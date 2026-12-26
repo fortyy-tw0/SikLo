@@ -115,11 +115,18 @@ appId: ph.siklo.app
 - inputText: "purplekettle7"
 - tapOn: "Same password again"
 - inputText: "purplekettle7"
-- hideKeyboard:
-    optional: true
-- waitForAnimationToEnd
 - takeScreenshot: 17-backup
-- tapOn: "Choose where to save"
+# The driver hides the iPhone keyboard by swiping, which closes the sheet, so send the form from the keyboard there
+- runFlow:
+    when: { platform: iOS }
+    commands:
+      - pressKey: Enter
+- runFlow:
+    when: { platform: Android }
+    commands:
+      - hideKeyboard
+      - waitForAnimationToEnd
+      - tapOn: "Choose where to save"
 - extendedWaitUntil: { visible: "(?i)save", timeout: 30000 }
 - waitForAnimationToEnd
 - takeScreenshot: 18-save-window
@@ -174,9 +181,15 @@ appId: ph.siklo.app
 - waitForAnimationToEnd
 - tapOn: "Password"
 - inputText: "purplekettle7"
-- hideKeyboard:
-    optional: true
-- tapOn: "Open"
+- runFlow:
+    when: { platform: iOS }
+    commands:
+      - pressKey: Enter
+- runFlow:
+    when: { platform: Android }
+    commands:
+      - hideKeyboard
+      - tapOn: "Open"
 - extendedWaitUntil: { visible: "Restore this backup.*", timeout: 30000 }
 - waitForAnimationToEnd
 - takeScreenshot: 23-restore
