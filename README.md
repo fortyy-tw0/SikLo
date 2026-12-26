@@ -160,7 +160,8 @@ npm run app:android    # builds, then opens Android Studio
 npm run app:ios        # builds, then opens Xcode (Mac only)
 ```
 
-Run one of these again after changing anything in `pages/` or `lib/`. Each push
+The full guide, from setup to the stores, is in `docs/phone-apps.md`. Run one of
+these again after changing anything in `pages/` or `lib/`. Each push
 also builds both apps on GitHub and uses them on an Android emulator in airplane
 mode and on an iPhone simulator (`.github/workflows/simulators.yml`, steps in
 `.maestro/siklo.yaml`). Screenshots are attached to the run.
