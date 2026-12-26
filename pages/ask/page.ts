@@ -169,13 +169,23 @@ export default function mount(signal: AbortSignal): void {
   };
   vv?.addEventListener('resize', () => fitKeyboard(vv.height, window.innerHeight), { signal });
   input.addEventListener('blur', () => { root.classList.remove('typing'); root.style.removeProperty('--vh'); });
+  // After the keyboard closes, Android's screen reader can keep the tab bar as hidden.
+  // Putting the same bar back in place makes it look again.
+  vv?.addEventListener('resize', () => {
+    const bar = document.querySelector('nav.tabbar');
+    if (platform() === 'android' && !root.classList.contains('typing') && !bar?.contains(document.activeElement)) {
+      setTimeout(() => { if (bar?.isConnected && !signal.aborted) bar.parentNode!.append(bar); }, 300);
+    }
+  }, { signal });
   window.addEventListener('orientationchange', () => { full = 0; }, { signal });
   signal.addEventListener('abort', () => { root.classList.remove('typing'); root.style.removeProperty('--vh'); });
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); void ask(input.value); }
   });
-  // Without this the first tap only closes the keyboard and the question is not sent
-  sendBtn.addEventListener('pointerdown', (e) => e.preventDefault());
+  // Sent as the finger lifts. An iPhone closes the keyboard first, which moves the
+  // button from under the finger, and the click that should follow never comes.
+  sendBtn.addEventListener('touchend', (e) => { e.preventDefault(); void ask(input.value); });
+  sendBtn.addEventListener('mousedown', (e) => e.preventDefault());
   sendBtn.addEventListener('click', () => void ask(input.value));
 
   // ---------- Opening ----------
