@@ -227,7 +227,7 @@ function backUp(): void {
   });
 }
 
-/** From Profile, or from the first screen on a new phone. */
+/** From Profile, or from the first screen on a new phone. Call it straight from the tap, or iPhone opens nothing. */
 export function restoreBackup(): void {
   const pick = document.createElement('input');
   pick.type = 'file';

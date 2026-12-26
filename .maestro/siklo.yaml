@@ -173,6 +173,11 @@ appId: ph.siklo.app
       - tapOn: { text: "Choose Files?", optional: true }
 - waitForAnimationToEnd
 - takeScreenshot: 22-choose-file
+- runFlow:
+    when: { platform: iOS, notVisible: "siklo-.*" }
+    commands:
+      - tapOn: { text: "Browse", optional: true }
+      - tapOn: { text: "On My iPhone", optional: true }
 - extendedWaitUntil: { visible: "siklo-.*", timeout: 30000 }
 - tapOn: "siklo-.*"
 - runFlow:
