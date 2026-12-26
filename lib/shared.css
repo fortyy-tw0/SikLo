@@ -129,6 +129,8 @@ html:has(.sheet.show) .toast.show{transform:translate(-50%,0)}
 
 /* The tab bar makes room for the keyboard while a question is typed */
 .tabbar .tab-ask{transition:opacity .18s ease,transform .18s ease}
+/* A slow press on a button should press it, not select its words as on a web page */
+button,label,.tabbar,.btn,.cta{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 html.typing .tabbar{visibility:hidden}   /* not display:none, which Android's screen reader is slow to undo */
 html[data-theme="dark"] [data-screen="home"] .day.p b{color:#2A0D19}   /* dark on pink reads better than white */
 html.typing [data-screen="ask"] .foot{padding-bottom:12px}
