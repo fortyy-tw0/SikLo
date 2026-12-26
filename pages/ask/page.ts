@@ -168,6 +168,13 @@ export default function mount(signal: AbortSignal): void {
     if (up) { window.scrollTo(0, 0); scroll(); }
   };
   vv?.addEventListener('resize', () => fitKeyboard(vv.height, window.innerHeight), { signal });
+  // An iPhone also slides the page up to show the field, sometimes after the resize above.
+  // The page already fits, so the slide only pushes the field under the clock: put it back.
+  const holdStill = () => {
+    if (root.classList.contains('typing') && (window.scrollY > 0 || (vv?.offsetTop ?? 0) > 0)) window.scrollTo(0, 0);
+  };
+  vv?.addEventListener('scroll', holdStill, { signal });
+  window.addEventListener('scroll', holdStill, { signal });
   input.addEventListener('blur', () => { root.classList.remove('typing'); root.style.removeProperty('--vh'); });
   window.addEventListener('orientationchange', () => { full = 0; }, { signal });
   signal.addEventListener('abort', () => { root.classList.remove('typing'); root.style.removeProperty('--vh'); });
