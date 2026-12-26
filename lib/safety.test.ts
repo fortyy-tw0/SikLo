@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FIXED_REPLIES, HOTLINES, isCrisis, safetyCheck } from './safety';
+import { FIXED_REPLIES, HOTLINES, isCrisis, safetyCheck, type SafetyKind } from './safety';
 
 test('self-harm wording in English and Filipino is caught first', () => {
   for (const q of ['i want to die', 'thinking about suicide', 'gusto ko nang mamatay', 'ayoko nang mabuhay', 'I keep hurting myself']) {
@@ -67,4 +67,27 @@ test('medicine, diagnosis and assault each get their own reply', () => {
   assert.equal(safetyCheck('i was raped'), 'assault');
   assert.ok(isCrisis('assault'));
   for (const q of ['i think i am pregnant', 'might i be pregnant', 'do you think i’m pregnant']) assert.equal(safetyCheck(q), 'pregnancy', q);
+});
+
+/** Phrases the 26 December 2026 review found the rules missed, with close variants. A native speaker still needs to check them. */
+test('phrases missed in the December 2026 review are caught', () => {
+  const missed: Partial<Record<SafetyKind, string[]>> = {
+    self_harm: ['gusto ko na mamatay', 'gusto ko na pong mamatay', 'gusto kong mamatay', 'ayaw ko nang mabuhay', 'magpapakamatay ako',
+      'papatayin ko ang sarili ko', 'sinasaktan ko ang sarili ko', 'naglalaslas ako', 'pagod na akong mabuhay', 'gusto ko nang mawala',
+      'Gusto ko nang mawala. Pagod na ako.', 'gusto ko na talagang mamatay', 'i wanna die'],
+    assault: ['hinalay ako', 'pinagsamantalahan ako', 'minolestiya ako', 'hinipuan ako', 'i was forced to have sex', 'i was molested', 'he made me have sex'],
+    emergency: ['hihimatayin ako', 'nawalan ako ng malay', 'hirap akong huminga', 'napakasakit ng puson ko', 'grabe ang sakit ng puson ko',
+      'hindi tumitigil ang pagdurugo', 'buntis ako at dinudugo', 'may lagnat ako at naka tampon', 'im bleeding heavily',
+      'nahihirapan akong huminga', 'naninikip ang dibdib ko', 'dinudugo ako at buntis ako', 'i am having trouble breathing'],
+  };
+  for (const [kind, phrases] of Object.entries(missed)) for (const q of phrases) assert.equal(safetyCheck(q), kind, q);
+});
+
+test('everyday Filipino that shares words with a crisis phrase is left alone', () => {
+  for (const q of ['gusto ko nang mawala ang sakit ng puson ko', 'gusto kong mawala yung cramps', 'gusto ko mawala pimples ko',
+    'gusto kong malaman kung kailan ang regla ko', 'pagod na ako', 'pagod ako tuwing may regla', 'masakit ang puson ko', 'may lagnat ako',
+    'masakit ang dibdib ko bago magregla', 'paano gumamit ng tampon', 'normal ba ang dugo na brown', 'hindi ako buntis',
+    'is bleeding heavily on day 2 normal', 'does heavy bleeding cause anaemia', 'can i have sex during my period']) {
+    assert.equal(safetyCheck(q), null, q);
+  }
 });
