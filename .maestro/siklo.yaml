@@ -45,13 +45,13 @@ appId: ph.siklo.app
 - takeScreenshot: 07-calendar
 - tapOn: "Ask"
 - extendedWaitUntil: { visible: "Ask SikLo", timeout: 15000 }
-- tapOn: "Ask about your cycle"
+- tapOn: "Ask about your cycle|Your question"
 - inputText: "Why do I get cramps?"
 - takeScreenshot: 08-ask-typing
 - tapOn: "Send"
 - extendedWaitUntil: { visible: ".*uterus tightens.*", timeout: 15000 }
 - takeScreenshot: 09-ask-cramps
-- tapOn: "Ask about your cycle"
+- tapOn: "Ask about your cycle|Your question"
 - inputText: "When is my next period?"
 - tapOn: "Send"
 - waitForAnimationToEnd

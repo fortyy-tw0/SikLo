@@ -91,6 +91,15 @@
   .pair input{width:100%;height:50px;padding:0 10px;border:1px solid var(--line);border-radius:14px;background:var(--white);
     font:inherit;font-size:14.5px;font-weight:600;color:var(--ink);outline:none;-webkit-appearance:none;appearance:none;
     font-variant-numeric:tabular-nums;transition:border-color .15s,box-shadow .15s}
+  /* Phones leave an empty date box blank, or show today as if it were chosen. */
+  .date{position:relative}
+  .date::after{content:"Choose date";display:none;position:absolute;left:13px;top:0;line-height:50px;font-size:14px;
+    font-weight:500;color:var(--placeholder);pointer-events:none}
+  @media (hover:none) and (pointer:coarse){
+    .date.none::after{display:block}
+    .date.none input,.date.none input::-webkit-date-and-time-value{color:transparent}
+  }
+  .pair input::-webkit-date-and-time-value{text-align:left}
   .pair input:focus{border-color:var(--purple-500);box-shadow:0 0 0 3px var(--purple-100)}
   .pair input[aria-invalid="true"]{border-color:var(--purple-700)}
   .perr{font-size:12.5px;font-weight:600;color:var(--purple-900);margin-top:8px}
