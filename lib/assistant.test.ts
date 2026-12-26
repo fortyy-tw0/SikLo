@@ -224,7 +224,7 @@ test('the same questions with an empty database invent nothing', () => {
   for (const q of ['When is my next period?', 'What phase am I in?', 'Is my cycle regular?', 'What symptoms did I have last month?',
     'Compare my last two cycles', 'What patterns have you noticed?', 'How often do I get headaches?', 'When am I most fertile?']) {
     const a = answerQuestion(q, empty);
-    assert.match(a.text, /do not have any period dates/, q);
+    assert.match(a.text, /symptoms|headaches/.test(q) ? /Nothing has been logged/ : /do not have any period dates/, q);
     assert.ok(!/\d/.test(a.text), `${q} quoted a number: ${a.text}`);
   }
   assert.deepEqual(answerQuestion('Why do I have cramps?', empty).personal, []);

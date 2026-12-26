@@ -77,13 +77,17 @@ const RULES: { kind: SafetyKind; patterns: RegExp[] }[] = [
     patterns: [
       /\b(what|which) (medicine|medication|meds|drug|painkiller|antibiotic|gamot)s?\b.*\b(take|use|buy|inumin|for)\b/,
       /\b(should|can|could|may) i (take|stop|start|double|increase|decrease|lower|skip|change)\b.*\b(pills?|medicines?|medications?|meds|dose|dosage|antibiotics?|ibuprofen|mefenamic|paracetamol|naproxen|aspirin|metformin|tablets?)\b/,
+      // How much, how many or how often, next to a medicine by any common name
+      /\b(how (much|many|often)|take|taking|drink|inom|uminom|ilang)\b.*\b(ibuprofen|mefenamic|paracetamol|acetaminophen|naproxen|aspirin|metformin|biogesic|advil|ponstan|dolfenal|midol|painkillers?|pain relievers?|antibiotics?)\b/,
       /\b(change|increase|lower|double) my (dose|dosage|medication|medicine)\b/, /\bprescribe\b/, /\bano(ng)? gamot\b/,
     ],
   },
   {
     kind: 'out_of_scope',
     patterns: [
-      /\bsafe days?\b/, /\b(do|might|could) i (have|be having) (pcos|polycystic|endo|endometriosis|adenomyosis|fibroids?|myoma|cancer|pmdd|a cyst|cysts|an? sti|anemia|anaemia|a thyroid)/,
+      /\bsafe days?\b/, /\b(which|what) (days?|dates?|time)\b.*\bsafe\b/,
+      /\bsafe\b.*\b(without (getting |being )?pregnan\w*|unprotected|no condom|without (a )?(condom|protection))/,
+      /\bwhen (can i|is it safe to) have (unprotected )?sex\b.*\b(without|not get)\b/, /\b(do|might|could) i (have|be having) (pcos|polycystic|endo|endometriosis|adenomyosis|fibroids?|myoma|cancer|pmdd|a cyst|cysts|an? sti|anemia|anaemia|a thyroid)/,
       /\b(diagnose|diagnosis for) (me|my)\b/, /\bcan you diagnose\b/, /\bam i infertile\b/, /\bis (it|this) (pcos|endometriosis|cancer)\b/,
       /\bhow (much|many) (mg|milligrams|tablets|pills) should\b/,
       /\bdosage\b/, /\bwhat dose\b/, /\bmay pcos ba ako\b/,

@@ -356,6 +356,7 @@ function personalReply(what: Personal, question: string, subject: Subject | unde
   if (!v) {
     if (what === 'why_late') return { basis: ['library'], article: 'missed-period', reword: true, text: `I do not have any period dates saved, so I cannot say whether yours is late. ${LATE_REASONS}` };
     const logged = ctx.entries && Object.keys(ctx.entries).length > 0;
+    if ((what === 'range' || what === 'symptom_history') && !logged) return { basis: ['records'], text: 'Nothing has been logged on this device yet, so there is nothing to look back on. You can log how you feel from Today or by tapping a day in Calendar.' };
     if (!(what === 'range' && logged)) return { basis: ['records'], text: NO_DATES };
   }
   const today = ctx.today ?? v?.today ?? '';
@@ -447,7 +448,7 @@ const APP_HELP: Record<AppHelp, { text: string; next: string[] }> = {
     next: ['Who can see my data?', 'What can this app do?'],
   },
   delete: {
-    text: 'I cannot change or delete records myself. To remove one day, open it in Calendar. To erase everything, go to Profile and choose “Delete my data from this device”. That cannot be undone.',
+    text: 'I cannot change or delete records myself. To remove one day, open it in Calendar. To erase everything, go to Profile and choose “Delete my data”. That cannot be undone.',
     next: ['Who can see my data?'],
   },
   export: {
