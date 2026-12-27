@@ -102,8 +102,9 @@ outside the app, and no conversation was saved.
 
 ## 6. Privacy weaknesses that remain
 
-- Records are not encrypted by SikLo, and there is no app lock.
-- There is no backup or export.
+- Records are not encrypted by SikLo. The phone apps now have an optional app lock,
+  which does not change that. The website has none.
+- Only the phone apps can make a backup file. The website has no backup or export.
 - An iPhone backup includes the records. Android backups do not.
 - Emergency words are checked in English, Filipino and Taglish, but no native speaker
   or clinician has reviewed the lists.

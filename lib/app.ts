@@ -40,6 +40,7 @@ async function open(): Promise<void> {
     await app.restore().catch(() => undefined);
     applyTheme();
     app.start();
+    await app.guard();   // nothing is drawn until the app lock, if there is one, is open
   }
   start(load() ? 'home' : 'index');
 }

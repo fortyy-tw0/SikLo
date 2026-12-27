@@ -57,14 +57,15 @@ export function addSheet(html: string, label: string): HTMLElement {
   return el;
 }
 
-/** Asks before something that cannot be undone. */
-export function confirmSheet(o: { title: string; body: string; yes: string; no?: string }): Promise<boolean> {
+/** Asks before something that cannot be undone, or with `calm`, before something that can. */
+export function confirmSheet(o: { title: string; body: string; yes: string; no?: string; calm?: boolean }): Promise<boolean> {
   return new Promise((resolve) => {
     const el = addSheet('<h3></h3><p class="sub"></p><button class="btn danger" type="button" data-yes></button><button class="btn ghost" type="button" data-no></button>', o.title);
     el.querySelector('h3')!.textContent = o.title;
     el.querySelector('.sub')!.textContent = o.body;
     el.querySelector('[data-yes]')!.textContent = o.yes;
     el.querySelector('[data-no]')!.textContent = o.no ?? 'Cancel';
+    if (o.calm) el.querySelector('[data-yes]')!.classList.remove('danger');
     let yes = false;
     el.querySelector('[data-yes]')!.addEventListener('click', () => { yes = true; closeSheet(); });
     el.querySelector('[data-no]')!.addEventListener('click', closeSheet);

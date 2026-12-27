@@ -52,10 +52,22 @@
     <button class="rowbtn" type="button" id="modelBtn"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.3a7.7 7.7 0 0 1-11.2 6.9L4.5 19.5l1.4-4.3a7.7 7.7 0 1 1 14.6-3.9z"/></svg></span><span class="grow" id="modelText"></span><span class="state" id="modelState"></span></button>
   </section>
 
+  <!-- Phone apps only: lib/protect.ts shows and fills this -->
+  <div id="protect" hidden>
+    <h2>Lock and backup</h2>
+    <section class="card group">
+      <button class="rowbtn" type="button" id="lockBtn"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><span class="grow"><b>App lock</b><small>A code for opening SikLo</small></span><span class="state" id="lockState"></span></button>
+      <button class="rowbtn" type="button" id="codeBtn" hidden><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/></svg></span><span class="grow"><b>Change code</b></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+      <button class="rowbtn" type="button" id="bioBtn" hidden><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M5 20c1.2-3.5 4-5 7-5"/><path d="m15 18 2 2 4-4"/></svg></span><span class="grow"><b id="bioName"></b><small>Opens SikLo instead of the code</small></span><span class="state" id="bioState"></span></button>
+      <button class="rowbtn" type="button" id="backupBtn"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></span><span class="grow"><b>Back up records</b><small>An encrypted file, saved where you choose</small></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+      <button class="rowbtn" type="button" id="restoreBtn"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M8 11l4 4 4-4M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></span><span class="grow"><b>Restore a backup</b><small>Replaces what is in SikLo now</small></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+    </section>
+  </div>
+
   <h2>Privacy</h2>
   <section class="card facts">
     <p>There is no account. Your dates, logs and questions are not sent anywhere.</p>
-    <p>Your data is not locked with a password inside SikLo, so anyone who can unlock this device and open the app can read it. Use a screen lock.</p>
+    <p id="lockNote">Your data is not locked with a password inside SikLo, so anyone who can unlock this device and open the app can read it. Use a screen lock.</p>
     <p id="backupNote">There is no backup. If you remove the app or clear its data, your records are gone.</p>
   </section>
 

@@ -40,7 +40,8 @@
         </provider>
     </application>
 
-    <!-- SikLo asks for no permissions. Without INTERNET, Android itself stops the
+    <!-- SikLo asks for no permissions of its own. The fingerprint library adds the one for
+         using fingerprint or face, which Android grants without asking. Without INTERNET, Android itself stops the
          app from sending anything, whatever the code does. The page is served from
          inside the app. tools:node="remove" also refuses it from any library. -->
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />

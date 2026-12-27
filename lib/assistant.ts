@@ -486,11 +486,11 @@ const APP_HELP: Record<AppHelp, { text: string; next: string[] }> = {
     next: ['What patterns have you noticed?', 'How do I log a symptom?'],
   },
   privacy: {
-    text: 'Your profile, dates and logs are kept on this device only. There is no account and SikLo has no server, so nothing you log or ask me is sent anywhere. This chat is not saved: it is gone when you leave the screen. Anyone who can unlock this device can open SikLo, so a screen lock is your main protection.',
+    text: 'Your profile, dates and logs are kept on this device only. There is no account and SikLo has no server, so nothing you log or ask me is sent anywhere. This chat is not saved: it is gone when you leave the screen. Anyone who can unlock this device can open SikLo, so use a screen lock. The phone app can also ask for its own code: go to Profile, then “App lock”.',
     next: ['Is my data encrypted?', 'How do I delete my data?'],
   },
   encryption: {
-    text: 'SikLo does not add its own encryption or a separate password. Your records are protected by whatever protects your device, so a screen lock matters. Nothing is sent over the internet.',
+    text: 'SikLo does not add its own encryption to the records on this device. They are protected by whatever protects your device, so a screen lock matters. In the phone app you can turn on a lock with its own code, in Profile. It keeps people out of the app but does not encrypt the records. A backup file is encrypted, with a password you choose. Nothing is sent over the internet.',
     next: ['Who can see my data?', 'How do I delete my data?'],
   },
   offline: {
@@ -502,7 +502,7 @@ const APP_HELP: Record<AppHelp, { text: string; next: string[] }> = {
     next: ['Who can see my data?'],
   },
   export: {
-    text: 'SikLo has no export or cloud backup yet, so your records live only on this device. For a check-up, Insights gathers your cycle lengths and the things worth raising, and you can show that screen.',
+    text: 'SikLo has no cloud backup, so your records live only on this device unless you make a copy. In the phone app, go to Profile, then “Back up records”: it saves an encrypted file where you choose, and “Restore a backup” reads it again. The website has no backup. For a check-up, Insights gathers your cycle lengths and the things worth raising, and you can show that screen.',
     next: ['How do I prepare for a check-up?'],
   },
   reminders: {
