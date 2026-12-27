@@ -176,6 +176,7 @@ appId: ph.siklo.app
 - scrollUntilVisible: { element: "Daily check-in.*", direction: DOWN, centerElement: true }
 - tapOn: "Daily check-in.*"
 - tapOn: { text: "Allow", optional: true }
+- takeScreenshot: 19a-after-allow
 - extendedWaitUntil: { visible: "Reminders say only.*", timeout: 15000 }
 - extendedWaitUntil: { visible: "Time", timeout: 15000 }
 - takeScreenshot: 19b-reminders

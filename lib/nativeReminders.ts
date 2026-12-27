@@ -65,8 +65,8 @@ export function mountReminders(signal: AbortSignal): void {
     if (turningOn && !await allowed()) { toast('Notifications are off for SikLo. You can allow them in your phone\u2019s settings.', 5000); return; }
     try { localStorage.setItem(REMINDERS_KEY, JSON.stringify({ ...settings(), ...change })); } catch { toast('That could not be saved. Try again.', 4000); return; }
     announceSave();
+    if (!signal.aborted) render();   // before scheduling, which the phone can take a while over
     await refresh();
-    if (!signal.aborted) render();
   };
   byId('periodRemind').addEventListener('click', () => { const on = !settings().period; void save({ period: on }, on); });
   byId('dailyRemind').addEventListener('click', () => { const on = !settings().daily; void save({ daily: on ? DEFAULT_TIME : null }, on); });
