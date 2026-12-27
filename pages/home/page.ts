@@ -68,11 +68,15 @@ export default function mount(_signal: AbortSignal): void {
         return { title: `Fertile window · days ${f0}–${f1}`,
           text: 'Pregnancy is most likely now. Watch for egg-white mucus or a positive ovulation test, then confirm below.' };
       case 'Luteal':
+        if (today >= v.next!.from) {
+          return { title: `Luteal · day ${v.cycleDay}`,
+            text: 'Your period could start any day now. It helps to keep a pad or whatever you use close by.' };
+        }
         return { title: `Luteal · days ${v.ovulationDay! + 1}–${v.length}`,
           text: 'Progesterone rises after ovulation. Bloating, breast tenderness or mood dips before your period are common.' };
       case 'Late':
         return { title: `Period expected · day ${v.cycleDay}`,
-          text: `Your period was expected around ${fmt(v.next!.likely)}. Cycles shift for many reasons, like stress, travel or illness. If it has started, add the date. If it hasn't and you could be pregnant, a test can tell you.` };
+          text: `Your period was estimated for ${fmtRange(v.next!.from, v.next!.to)}. Cycles shift for many reasons, like stress, travel or illness, and one later cycle is common. If it has started, add the date. If it hasn't and you could be pregnant, a test can tell you.` };
       case 'Tracking':
         if (v.estimateOff) {
           return { title: `Day ${v.cycleDay}`,
@@ -182,10 +186,9 @@ export default function mount(_signal: AbortSignal): void {
     } else if (v.next) {
       const n = diffDays(parseDate(today), parseDate(v.next.likely));
       const range = `Estimate: ${fmtRange(v.next.from, v.next.to)}`;
-      if (n > 1) say(`Period in about ${n} days`, range);
-      else if (n === 1) say('Period may start tomorrow', range);
-      else if (n === 0) say('Period may start today', range);
-      else say(`Period is ${plural(-n, 'day')} later than estimated`, `It was estimated around ${fmt(v.next.likely)}. Cycles do shift.`);
+      if (today > v.next.to) say('Later than estimated', `${range}. One later cycle is common.`);
+      else if (today >= v.next.from) say('Period may start any day', range);
+      else say(`Period in about ${n} days`, range);
     } else if (v.estimateOff) say(`Day ${v.cycleDay}`, 'Estimates are off for your current life stage.');
     else say('Getting to know your cycle', `${plural(startsNeeded(periods, v.prediction), 'more period date')} until SikLo can estimate the next one.`);
   }
@@ -244,8 +247,8 @@ export default function mount(_signal: AbortSignal): void {
     };
 
     if (v.next) {
-      const overdue = today > v.next.likely;
-      set('dPeriod', fmtRange(v.next.from, v.next.to), overdue ? `was due ${fmt(v.next.likely)}` : `likely ${fmt(v.next.likely)}`);
+      const overdue = today > v.next.to;
+      set('dPeriod', fmtRange(v.next.from, v.next.to), overdue ? 'later than estimated' : `likely ${fmt(v.next.likely)}`);
     } else if (v.estimateOff) {
       set('dPeriod', 'Off', 'for your life stage', true);
     } else {
@@ -278,16 +281,17 @@ export default function mount(_signal: AbortSignal): void {
       txt.innerHTML = `<b>${labels[v.confidence!]} confidence</b> · updated from the signs you logged`;
       why.innerHTML = `<ul>
         <li>You confirmed ovulation on cycle day ${v.confirmed.day} (${plural(n, 'sign')}).</li>
-        <li>The time from ovulation to your period is usually steady (about 14 days), so the window is now narrower.</li>
+        <li>The time from ovulation to your period is usually steady (about 14 days), so SikLo counts from there and allows ${plural(diffDays(parseDate(v.next!.likely), parseDate(v.next!.to)), 'day')} either way.</li>
         ${notBirthControl}</ul>`;
     } else if (v.next && v.prediction.cycle_range) {
       const [lo, hi] = v.prediction.cycle_range;
       const used = Math.min(v.prediction.cycles_used, 6);
-      txt.innerHTML = `<b>${labels[v.confidence!]} confidence</b> · your recent cycles ranged ${lo}–${hi} days`;
+      txt.innerHTML = `<b>${labels[v.confidence!]} confidence</b> · your recent cycles ${lo === hi ? `were ${lo}` : `ranged ${lo}–${hi}`} days`;
       why.innerHTML = `<ul>
         <li>Based on your last ${plural(used, 'cycle')} (typical length ${v.prediction.median_cycle_len} days).</li>
-        <li>Lengths ranged ${lo}–${hi} days, so SikLo shows a range, not one date.</li>
-        <li>Confirming ovulation this cycle makes the period estimate much tighter.</li>
+        <li>${lo === hi ? `They were all ${lo} days` : `Lengths ranged ${lo}–${hi} days`}, and most people's cycles also move by a few days, so SikLo shows a range, not one date.</li>
+        ${used < 6 ? '<li>More recorded cycles make the estimate surer. Six is a good history.</li>' : ''}
+        <li>Confirming ovulation this cycle can make the estimate surer.</li>
         ${notBirthControl}</ul>`;
     } else if (v.estimateOff) {
       txt.innerHTML = '<b>Estimates off</b> · for your current life stage';

@@ -65,7 +65,10 @@ GENERIC = {
     "akong", "bago", "binti", "bot", "gaano", "ilista", "katagal", "kulang", "kulay", "malakas", "meron", "nagka",
     "nahihiya", "pagkain", "kain", "puti", "sobrang", "unang", "regular", "helps", "arm", "coil", "compress", "bath",
     "bathe", "young", "sac", "disc", "steroid", "silicone", "sunburn", "purposes",
+    "been", "being", "ice", "ill", "illness", "lighter", "shorter", "than", "pull", "dye", "stain", "leaked", "withdrawal",
+    "scanty", "drinks", "softdrinks",
     # Filipino and Taglish generics
+    "buhok", "mahina", "pagkatapos", "malamig", "kaunti", "konti", "nagkasakit",
     "ba", "ang", "ng", "sa", "ako", "ko", "na", "po", "yung", "mga", "bakit", "ano", "kailan", "paano",
     "hindi", "masakit", "sakit", "mabuti", "pwede", "gusto", "may", "wala", "lang", "din", "rin",
 }

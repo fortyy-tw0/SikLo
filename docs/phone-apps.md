@@ -57,7 +57,7 @@ screen can take a moment longer to appear in it.
 
 ## 4. Before people rely on it
 
-1. **Medical review.** None of the 99 health topics has been reviewed by a
+1. **Medical review.** None of the 103 health topics has been reviewed by a
    professional. Do this first.
 2. **Backup and restore.** A lost phone means lost records today.
 3. **App lock** with fingerprint or face, and encrypted storage. SikLo does not

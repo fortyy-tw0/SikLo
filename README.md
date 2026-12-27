@@ -57,8 +57,8 @@ temperature, plus intercourse with only the details that matter clinically:
 whether protection was used, and anything you noticed such as pain or bleeding
 afterwards. Everything is optional and nothing is required to keep using it.
 
-**Estimates your next period honestly.** SikLo shows a range from your shortest
-to your longest recent cycle, not a single confident date, and it says how sure
+**Estimates your next period honestly.** SikLo shows a range of days,
+wide enough for how much your cycles (and most people's) vary, not a single confident date, and it says how sure
 it is and why. It refuses to estimate at all until you have three complete
 cycles recorded, because an estimate from one or two cycles is a guess wearing a
 number. It never tells you which days are "safe" from pregnancy, because that
@@ -141,7 +141,7 @@ npm install
 npm run dev            # http://localhost:8000
 npm run build          # production build into dist/
 npm run typecheck      # strict TypeScript
-npm test               # 177 checks: prediction, calendar, insights, safety, assistant, patterns
+npm test               # 196 checks: prediction, calendar, insights, safety, assistant, patterns
 npm run knowledge      # rebuild the health library (Python 3 + SQLite)
 npm run knowledge:test # 65 checks on the library and the topic rules
 ```
@@ -176,7 +176,7 @@ mode and on an iPhone simulator (`.github/workflows/simulators.yml`, steps in
   open the app can read them. There is no app lock yet.
 - There is no export or restore. Losing the device loses the records. Android
   leaves them out of cloud backups; an iPhone backup includes them.
-- The library has 99 topics and **none has been medically reviewed yet**. That
+- The library has 103 topics and **none has been medically reviewed yet**. That
   should happen before the app is offered to the public.
 
 **The knowledge behind Ask SikLo is built in Python and SQL.** `backend/` holds

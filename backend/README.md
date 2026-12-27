@@ -67,6 +67,7 @@ either list.
 schema.sql               Tables: article, article_fts (full-text), topic_term,
                          daily_log, intimacy_log, learned_pattern
 articles/*.md            The library, one topic per file. Edit these.
+filipino.md              The same topics in Filipino. Edit both together; the build compares them.
 siklo_knowledge/
   articles.py            Reading the files, the rules, loading into SQLite
   vocabulary.py          The on-topic term list and the topic gate

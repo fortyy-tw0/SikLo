@@ -139,6 +139,7 @@ test('every phase gets a readable title', () => {
 test('an overdue period is phrased as past, not upcoming', () => {
   const late = buildInsights(input({ view: buildCycleView(REGULAR, '2026-11-30', null, {}), today: '2026-11-30' }))
     .find((i) => i.id === 'next-period')!;
-  assert.match(late.title, /was expected/);
+  assert.match(late.title, /later than estimated/);
+  assert.match(late.body, /was estimated between November 17 and November 23/);
   assert.ok(!/is estimated in/.test(late.title));
 });
