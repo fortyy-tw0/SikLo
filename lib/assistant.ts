@@ -25,6 +25,7 @@ import {
   completeCycles, cycleRecords, cycleSummary, rangeIn, regularity, summariseRange, symptomHistory,
   type AskedRange, type CycleRecord, type RangeSummary, type Tally,
 } from './history';
+import { detailIn, sayDetail, topicOf, usesEstimate, type Said } from './details';
 import { directTopic, inLibraryWords } from './everydayWords';
 import { inFilipino, languageOf, suggestionBehind } from './filipino';
 import { classify, isOnTopic, stem, subjectIn, wordsOf, type AppHelp, type Intent, type OffTopic, type Personal, type Social, type Subject } from './intents';
@@ -75,6 +76,7 @@ export type Basis = 'records' | 'estimate' | 'library' | 'app';
 export type About =
   | { kind: 'safety'; flag: SafetyKind }
   | { kind: 'topic'; id: string; asked: string }
+  | { kind: 'said'; detail: Said; id: string }
   | { kind: 'personal'; what: Personal; asked: string; subject?: Subject }
   | { kind: 'app'; what: AppHelp }
   | { kind: 'social'; what: Social }
@@ -158,11 +160,19 @@ export function retrieve(question: string, limit = 3): Scored[] {
   return scored.filter((s) => s.score >= 2.6).sort((a, b) => b.score - a.score).slice(0, limit);
 }
 
+/** Topics about one situation. Sharing only "period" or "bleeding" with a question must not lead to them. */
+const ONLY_IF: Record<string, RegExp> = {
+  'bleeding-after-sex': /\b(sex\w*|intercourse|\w*talik\w*|coital|make love|penetrat\w*|nag ?do)\b/i,
+  'bleeding-in-pregnancy': /\b(pregnan\w*|buntis\w*|\w*bubuntis|preggy|preggo|jontis|miscarr\w*|nakunan)\b/i,
+  'basal-temperature': /\b(temp\w*|thermometer|bbt|basal|init ng katawan)\b/i,
+  sleep: /\b(sleep\w*|insomnia|tulog\w*|\w*tulog|puyat\w*|antok\w*|awake|night\w*|gabi|rest\w*|tired|nap\w*|pawis\w*|sweat\w*|gising\w*|himbing)\b/i,
+};
+
 /** The one topic to answer with, or undefined when the match is only on "period". */
 function bestTopic(question: string): Article | undefined {
   const direct = directTopic(question);
   if (direct) return ARTICLES.find((a) => a.id === direct);
-  const top = retrieve(question)[0]?.article;
+  const top = retrieve(question).map((s) => s.article).find((a) => !ONLY_IF[a.id] || ONLY_IF[a.id].test(question));
   if (!top) return undefined;
   const specific = wordsOf(inLibraryWords(question)).filter((w) => !STOP.has(w)).map(stem).filter((w) => !WEAK.has(w));
   if (!specific.length) return top;
@@ -394,7 +404,7 @@ function personalReply(what: Personal, question: string, subject: Subject | unde
   if (what === 'my_concerns') return concerns(ctx.view);
   const v = ctx.view;
   if (!v) {
-    if (what === 'why_late') return { basis: ['library'], article: 'missed-period', reword: true, text: `I do not have any period dates saved, so I cannot say whether yours is late. ${LATE_REASONS}` };
+    if (what === 'why_late' || what === 'late') return { basis: ['library'], article: 'missed-period', reword: true, text: `I do not have any period dates saved, so I cannot say whether yours is late. ${LATE_REASONS}` };
     const logged = ctx.entries && Object.keys(ctx.entries).length > 0;
     if ((what === 'range' || what === 'symptom_history') && !logged) return { basis: ['records'], text: 'Nothing has been logged on this device yet, so there is nothing to look back on. You can log how you feel from Today or by tapping a day in Calendar.' };
     if (!(what === 'range' && logged)) return { basis: ['records'], text: NO_DATES };
@@ -618,8 +628,21 @@ function answerInEnglish(question: string, ctx: AnswerContext): Answer {
     });
   };
 
-  // 2. What is being asked
+  // 2. A detail the person already gave, such as "2 weeks late", is answered from that detail
+  const today = ctx.today ?? ctx.view?.today ?? '';
+  const detail = detailIn(asked, today);
+  if (detail && !(detail.what === 'last_start' && detail.date === ctx.view?.cycleStart)) {
+    const topic = ARTICLES.find((a) => a.id === topicOf(detail))!;
+    return make({
+      kind: 'library', about: { kind: 'said', detail, id: topic.id }, text: sayDetail(detail, ctx.view, today, 'en'), sources: [topic.title], showMedicalNote: true,
+      basis: usesEstimate(detail, ctx.view) ? ['library', 'estimate'] : ['library'], next: RELATED[topic.id] ?? DEFAULT_NEXT, thread: { article: topic.id, declined: before.declined },
+    });
+  }
+
+  // 3. What is being asked
   let intent: Intent = classify(asked);
+  // The start they named is the one already recorded, so the records can answer
+  if (detail?.what === 'last_start' && detail.asksNext) intent = { kind: 'personal', what: 'next_period' };
 
   // "What about last month?" or "and headaches?" carries on from the last question
   const more = /^(and|what about|how about|paano (naman )?(ang|yung)|eh|e|at)\b/i.test(asked) || wordsOf(asked).length <= 2;
@@ -666,7 +689,7 @@ function answerInEnglish(question: string, ctx: AnswerContext): Answer {
     }
   }
 
-  // 3. The library
+  // 4. The library
   if (!isOnTopic(asked)) {
     return make({ kind: 'off_topic', about: { kind: 'off_topic', what: null, times: before.declined }, text: declineText(null, before.declined), thread: { ...before, declined: before.declined + 1 } });
   }

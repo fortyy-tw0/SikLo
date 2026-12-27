@@ -162,7 +162,7 @@ const PERSONAL: [Personal, RegExp][] = [
   ['phase', /\b(anong|ano ang|ano) phase\b.*\b(ako|ko|ngayon)\b/],
   // "Magkaroon", with nothing after it, is how many people say to get a period
   ['next_period', /\b(kailan|kelan)( \w+){0,3} (magkakaroon|magkaroon|magkakameron|rereglahin|reglahin|dadatnan|dadalawin)\b(?! ng)|\b(magkakaroon|magkakameron|rereglahin|dadatnan)( na)?( po)? ba ako\b(?! ng)/],
-  ['cycle_length', /(?<!pang )\b(gaano|gano|ilang araw|average)\b(?! na).*\bcycle\b.*\b(ko|akin)\b/],
+  ['cycle_length', /^(?!.*\bpang (?:gaano|gano|ilang araw)).*\b(gaano|gano|ilang araw|average)\b(?! na).*\bcycle\b.*\b(ko|akin)\b/],
   ['period_length', /\b(gaano|gano) (katagal|kahaba|katagal ba)\b.*\b(regla|mens|period|dalaw)( \w+)? ko\b|\bilang araw( \w+){0,3} (tumatagal|itinatagal|tinatagal)\b.*\bko\b/],
   ['compare', /\bcompare\b|\b(difference|different|change[ds]?)\b.*\b(last|previous|between|from)\b.*\bcycles?\b|\b(this|last) cycle (vs|versus|and|against|to|with)\b/],
   ['patterns', /\b(patterns?|trends?|insights?)\b.*\b(notice\w*|see|seen|found|find|have|my|log\w*|spot\w*|learn\w*)\b|\b(what|anything)\b.*\b(notice\w*|learn\w*|spot\w*)\b.*\b(about me|my|log\w*)\b|\bmy (patterns?|trends?|insights?)\b|\btell me about my (cycles?|periods?|logs?)\b|\b(summari[sz]e|overview of|summary of) my\b|\b(any|show me|what) (patterns?|trends?|insights?)\b/],

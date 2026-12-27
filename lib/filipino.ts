@@ -10,6 +10,7 @@
  * so they match what was tapped. Checked in filipino.test.ts.
  */
 import type { About, Answer, AnswerContext, Basis } from './assistant';
+import { sayDetail } from './details';
 import { diffDays, parseDate } from './cycle';
 import { averageCycle, averagePeriod, dateOfDay, TYPICAL_CYCLE, variation, type CycleView, type Phase } from './cycleView';
 import {
@@ -314,7 +315,7 @@ function personal(what: Personal, asked: string, subject: Subject | undefined, c
   const v = ctx.view;
   const logged = !!ctx.entries && Object.keys(ctx.entries).length > 0;
   if (!v) {
-    if (what === 'why_late') return `Wala pang nakatalang petsa ng regla mo, kaya hindi ko masasabi kung late ka. ${LATE_REASONS}`;
+    if (what === 'why_late' || what === 'late') return `Wala pang nakatalang petsa ng regla mo, kaya hindi ko masasabi kung late ka. ${LATE_REASONS}`;
     if ((what === 'range' || what === 'symptom_history') && !logged) return 'Wala pang na-log sa device na ito, kaya wala pang mababalikan. Puwede mong i-log ang nararamdaman mo sa Today o sa pag-tap ng araw sa Calendar.';
     if (!(what === 'range' && logged)) return NO_DATES;
   }
@@ -423,6 +424,7 @@ function said(about: About, ctx: AnswerContext): string {
   switch (about.kind) {
     case 'safety': return FIXED_FIL[about.flag];
     case 'topic': return FILIPINO[about.id].text;
+    case 'said': return sayDetail(about.detail, ctx.view, ctx.today ?? ctx.view?.today ?? '', 'fil');
     case 'personal': return personal(about.what, about.asked, about.subject, ctx);
     case 'app': return APP[about.what];
     case 'social': return social(about.what, ctx.name);
@@ -441,7 +443,7 @@ export function inFilipino(answer: Answer, ctx: AnswerContext): Answer {
     lang: 'fil',
     text: said(about, ctx),
     english: answer.text,
-    sources: about.kind === 'topic' ? [FILIPINO[about.id].title] : answer.sources,
+    sources: about.kind === 'topic' || about.kind === 'said' ? [FILIPINO[about.id].title] : answer.sources,
     personal: about.kind === 'topic' ? ownLines(about.asked, answer.thread.subject, ctx) : [],
     next: answer.next.map((q) => QUESTIONS[q] ?? q),
     reword: false,   // the on-device model writes English only

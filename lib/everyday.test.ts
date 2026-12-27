@@ -8,7 +8,7 @@ import { FRESH, LATER, REVIEWED, TAGLISH, TAGLISH_UNSEEN, type Expected } from '
 /** The topic shown, or "cycle:<what>" when the answer comes from the records. */
 function shown(question: string): string {
   const a = answerQuestion(question);
-  if (a.about.kind === 'topic') return a.about.id;
+  if (a.about.kind === 'topic' || a.about.kind === 'said') return a.about.id;
   const intent = classify(question);
   return intent.kind === 'personal' ? `cycle:${intent.what}` : a.kind;
 }

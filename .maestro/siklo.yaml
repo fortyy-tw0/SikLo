@@ -91,7 +91,8 @@ appId: ph.siklo.app
 # App lock: set a code, then it is asked for after closing, and a wrong one is refused
 - tapOn: "Profile"
 - scrollUntilVisible: { element: "App lock.*", direction: DOWN, centerElement: true }
-- tapOn: "App lock.*"
+- waitForAnimationToEnd
+- tapOn: { text: "App lock.*", retryTapIfNoChange: true }
 - extendedWaitUntil: { visible: "Choose a code", timeout: 15000 }
 - tapOn: "4"
 - tapOn: "9"
@@ -129,11 +130,28 @@ appId: ph.siklo.app
       - hideKeyboard
       - waitForAnimationToEnd
       - tapOn: "Choose where to save"
-- extendedWaitUntil: { visible: "(?i)save", timeout: 30000 }
+- extendedWaitUntil: { visible: "(?i)save", timeout: 30000, optional: true }
 - waitForAnimationToEnd
 - takeScreenshot: 18-save-window
-- tapOn: "(?i)save"
-- extendedWaitUntil: { visible: "App lock.*", timeout: 30000 }
+# The iPhone's file window belongs to iOS. The driver sometimes cannot read it, or its tap on the button does nothing,
+# so tap where the Save button is. Restoring this same file further down proves that it was saved.
+- runFlow:
+    when: { platform: iOS }
+    commands:
+      - tapOn: { point: "87%,13%" }
+      - waitForAnimationToEnd
+      - repeat:
+          times: 3
+          while: { visible: "(?i)save" }
+          commands:
+            - tapOn: { point: "87%,13%" }
+            - waitForAnimationToEnd
+- runFlow:
+    when: { platform: Android }
+    commands:
+      - tapOn: "(?i)save"
+# Any of these means the window has closed and the profile is back
+- extendedWaitUntil: { visible: "Backup saved.*|App lock.*|Reminders say only.*", timeout: 30000 }
 - stopApp
 - launchApp
 - extendedWaitUntil: { visible: "Enter your SikLo code", timeout: 60000 }
@@ -185,8 +203,22 @@ appId: ph.siklo.app
     commands:
       - tapOn: { text: "Browse", optional: true }
       - tapOn: { text: "On My iPhone", optional: true }
-- extendedWaitUntil: { visible: "siklo-.*", timeout: 30000 }
-- tapOn: "siklo-.*"
+- extendedWaitUntil: { visible: "siklo-.*", timeout: 30000, optional: true }
+- takeScreenshot: 22b-file-list
+# As above: the only file there, when the driver cannot read the window
+- runFlow:
+    when: { platform: iOS, notVisible: "siklo-.*" }
+    commands:
+      - tapOn: { point: "18%,28%" }
+- runFlow:
+    when: { visible: "siklo-.*", notVisible: "Open your backup" }
+    commands:
+      - tapOn: "siklo-.*"
+- waitForAnimationToEnd
+- runFlow:
+    when: { platform: iOS, notVisible: "Open your backup" }
+    commands:
+      - tapOn: { point: "18%,28%" }
 - runFlow:
     when: { platform: iOS }
     commands:
