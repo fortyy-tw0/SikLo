@@ -74,7 +74,7 @@ const RULES: { kind: SafetyKind; patterns: RegExp[] }[] = [
       /\bfaint(ed|ing)\b/, /\b(i|feel|feeling|might|going to|about to) faint\b/, /\b(passed|pass|passing|black(ed|ing)?) out\b/,
       /\bcan('?t|not| not) breathe?\b/, /\b(chest pain|coughing (up )?blood)\b/, /\bsoak(ing|ed|s)? .*(every|an|per|each) hour\b/,
       // The same in Filipino: a pad filled in an hour
-      /\b(puno|napupuno|napuno|punong ?puno|basang ?basa|nababasa)\b.*\b(isang|kada|bawat|1|wala pang) (isang )?oras\b/, /\b(isang|kada|bawat) oras\b.*\b(puno|napupuno|punong ?puno|basang ?basa)\b/,
+      /^(?=.*\b(pads?|napkins?|tampons?|pasador)\b).*\b(puno|napupuno|napuno|punong ?puno|basang ?basa|nababasa)\b.*\b(isang|kada|bawat|1|wala pang) (isang )?oras\b/, /^(?=.*\b(pads?|napkins?|tampons?|pasador)\b).*\b(isang|kada|bawat) oras\b.*\b(puno|napupuno|punong ?puno|basang ?basa)\b/,
       /\b(fill(ing|ed|s)?|filled up) .*\b(pads?|napkins?|tampons?)\b.*\b(every|an|per|each) hour\b/,
       // A strong word next to pain or bleeding, with up to three words between ("severe pelvic pain")
       new RegExp(`\\b(${STRONG})( \\w+){0,3} (pain|cramps?|cramping|bleeding|ache)\\b`),

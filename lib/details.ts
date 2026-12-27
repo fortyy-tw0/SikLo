@@ -311,12 +311,12 @@ function unprotected(s: Extract<Said, { what: 'unprotected' }>, fil: boolean): s
     : `That is past the 5 days when emergency contraception works.${s.late ? lateNote : ' The next step is a pregnancy test if your period does not come, or 3 weeks after you had sex.'} ${SEEN.en.charAt(0).toUpperCase()}${SEEN.en.slice(1)} can also help with contraception from here.${sti}`;
 }
 
-/** The reply to a detail, in English or Filipino. */
 /** What to do, why it happens, and when to get help each start a paragraph, so a long reply can be skimmed. */
 const PARTS = [REASONS.en, REASONS.fil, SAME_DAY.en, SAME_DAY.fil, 'If there is any chance of pregnancy, now', 'Kung may posibilidad na buntis ka, magandang', 'Get medical help straight away', 'Magpagamot agad', 'Go to a hospital straight away', 'Pumunta agad sa ospital', 'Get help the same day if the pain',
   'Magpatingin sa araw ding iyon kung matindi o', 'Most of the time nothing bad', 'Madalas walang nangyayaring masama', 'See a doctor, hospital or family planning', 'Pumunta sa doktor, ospital o family planning', 'You can also ask about testing', 'Puwede ka ring magtanong tungkol sa testing', 'Add that date in Profile', 'Idagdag mo ang petsang iyan'];
 const inParts = (text: string) => PARTS.reduce((t, start) => t.replace(` ${start}`, `\n\n${start}`), text);
 
+/** The reply to a detail, in English or Filipino. */
 export function sayDetail(s: Said, view: CycleView | null | undefined, today: string, lang: 'en' | 'fil'): string {
   return inParts(wording(s, view, today, lang));
 }

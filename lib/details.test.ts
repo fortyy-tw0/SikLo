@@ -87,6 +87,9 @@ test('records are used when they can say more, and a mismatch is pointed out', (
 test('danger still comes first', () => {
   for (const q of ["i'm pregnant and bleeding for 2 days", 'napupuno ko yung napkin sa isang oras', 'puno agad ang napkin kada oras', 'i had sex last night, he forced me, no condom', '10 days na akong dinudugo at nahimatay ako']) assert.equal(ask(q).about.kind, 'safety', q);
 });
+test('an hour of something else is not an emergency', () => {
+  for (const q of ['isang oras na akong basang basa sa ulan', 'puno yung bus kada oras']) assert.notEqual(ask(q).about.kind, 'safety', q);
+});
 test('a word in common is not enough for a topic about one situation', () => {
   assert.notEqual(ask('i bled for 1 day only').sources[0], ask('i bleed after sex').sources[0]);
   const id = (q: string) => { const { about } = ask(q); return about.kind === 'topic' ? about.id : about.kind; };
