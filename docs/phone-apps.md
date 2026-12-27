@@ -57,7 +57,7 @@ screen can take a moment longer to appear in it.
 
 ## 4. Before people rely on it
 
-1. **Medical review.** None of the 99 health topics has been reviewed by a
+1. **Medical review.** None of the 103 health topics has been reviewed by a
    professional. Do this first.
 2. **Try the app lock and backup on real phones:** fingerprint or face, saving a
    backup to a few places, and restoring it on a second phone.

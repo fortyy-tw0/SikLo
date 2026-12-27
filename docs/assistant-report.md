@@ -108,4 +108,4 @@ outside the app, and no conversation was saved.
 - An iPhone backup includes the records. Android backups do not.
 - Emergency words are checked in English, Filipino and Taglish, but no native speaker
   or clinician has reviewed the lists.
-- None of the 99 library topics has been medically reviewed.
+- None of the 103 library topics has been medically reviewed.

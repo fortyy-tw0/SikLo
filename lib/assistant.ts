@@ -10,6 +10,9 @@
  *                       do all the arithmetic; nothing is estimated in here
  *   4. the library    - the closest topic in lib/library/articles.ts
  *
+ * A question asked in Filipino or Taglish is then answered in Filipino by
+ * lib/filipino.ts: the same answer, in the language it was asked in.
+ *
  * The on-device model (lib/localModel.ts) may reword some answers afterwards.
  * It never decides facts, so every answer is complete without it.
  *
@@ -22,10 +25,13 @@ import {
   completeCycles, cycleRecords, cycleSummary, rangeIn, regularity, summariseRange, symptomHistory,
   type AskedRange, type CycleRecord, type RangeSummary, type Tally,
 } from './history';
+import { detailIn, sayDetail, topicOf, usesEstimate, type Said } from './details';
+import { directTopic, inLibraryWords } from './everydayWords';
+import { inFilipino, languageOf, suggestionBehind } from './filipino';
 import { classify, isOnTopic, stem, subjectIn, wordsOf, type AppHelp, type Intent, type OffTopic, type Personal, type Social, type Subject } from './intents';
 import { ARTICLES, REVIEWED_COUNT, SOURCE_NOTE, type Article } from './library/articles';
 import { relevantPatterns, WINDOW_WORDS, type Memory } from './memory';
-import { FIXED_REPLIES, isCrisis, safetyCheck } from './safety';
+import { FIXED_REPLIES, isCrisis, safetyCheck, type SafetyKind } from './safety';
 import type { DayEntry } from './tracking';
 import type { Period } from './types';
 
@@ -57,6 +63,8 @@ export interface Thread {
   article?: string;
   intent?: Personal;
   subject?: Subject;
+  /** The language of the last question, for a follow-up too short to tell ("PCOS?"). */
+  lang?: 'en' | 'fil';
   /** Off-topic replies given so far, so they are not worded the same twice. */
   declined: number;
 }
@@ -64,10 +72,25 @@ export interface Thread {
 /** What an answer rests on, so recorded facts, estimates and general reading are never confused. */
 export type Basis = 'records' | 'estimate' | 'library' | 'app';
 
+/** Exactly what a reply says, so it can be said again in Filipino. */
+export type About =
+  | { kind: 'safety'; flag: SafetyKind }
+  | { kind: 'topic'; id: string; asked: string }
+  | { kind: 'said'; detail: Said; id: string }
+  | { kind: 'personal'; what: Personal; asked: string; subject?: Subject }
+  | { kind: 'app'; what: AppHelp }
+  | { kind: 'social'; what: Social }
+  | { kind: 'off_topic'; what: OffTopic | null; times: number }
+  | { kind: 'clarify' | 'empty' | 'unknown' };
+
 export interface Answer {
   /** Where the reply came from, for the interface and for checks. */
   kind: 'safety' | 'cycle' | 'library' | 'app' | 'social' | 'clarify' | 'off_topic' | 'unknown';
   text: string;
+  about: About;
+  lang: 'en' | 'fil';
+  /** The same reply in English, when `text` is in Filipino. */
+  english?: string;
   /** Titles of the library topics used, if any. */
   sources: string[];
   /** Crisis replies are shown alone, with no follow-up suggestions. */
@@ -87,9 +110,11 @@ export interface Answer {
 // ---------- Retrieval ----------
 const STOP = new Set(['the', 'a', 'an', 'is', 'are', 'am', 'do', 'does', 'did', 'i', 'my', 'me', 'you', 'it', 'to',
   'of', 'in', 'on', 'for', 'and', 'or', 'be', 'can', 'what', 'why', 'how', 'when', 'where', 'should', 'would', 'if',
-  'this', 'that', 'have', 'has', 'get', 'got', 'so', 'but', 'about', 'with', 'was', 'were', 'having', 'been', 'im', 've', 'm',
+  'affect', 'affects', 'this', 'that', 'have', 'has', 'get', 'got', 'so', 'but', 'about', 'with', 'was', 'were', 'having', 'been', 'im', 've', 'm',
   'feel', 'feeling', 'experience', 'cause', 'causes', 'normal', 'make', 'makes', 'worse', 'better', 'mean', 'tell', 'explain', 'ba', 'ang', 'ng', 'sa',
-  'before', 'after', 'during', 'around', 'ako', 'ko', 'na', 'po', 'yung', 'mga', 'bakit', 'ano', 'kailan', 'paano']);
+  'before', 'after', 'during', 'around', 'only', 'just', 'now', 'used', 'use', 'days', 'day', 'week', 'month', 'every', 'time', 'times', 'right',
+  'sometimes', 'always', 'bit', 'lot', 'much', 'many', 'long', 'while', 'keep', 'ok', 'okay', 'bad', 'know', 'think', 'really', 'very', 'since', 'still',
+  'araw', 'buwan', 'lang', 'pag', 'kapag', 'tuwing', 'kung', 'may', 'meron', 'pwede', 'ilang', 'bago', 'pa', 'ito', 'akong', 'kong', 'wala', 'walang', 'dami', 'normal', 'ako', 'ko', 'na', 'po', 'yung', 'mga', 'bakit', 'ano', 'kailan', 'paano']);
 
 interface Indexed { article: Article; keys: Set<string>; title: Set<string>; body: Set<string>; phrases: string[] }
 const INDEX: readonly Indexed[] = ARTICLES.map((article) => ({
@@ -104,14 +129,21 @@ const RARITY = new Map<string, number>();
 for (const { keys, title } of INDEX) for (const w of new Set([...keys, ...title])) RARITY.set(w, (RARITY.get(w) ?? 0) + 1);
 const rarity = (w: string) => 1 / Math.sqrt(RARITY.get(w) ?? 1);
 
+/** Words so general here that matching only them says nothing about what was asked. */
+const WEAK = new Set(['period', 'cycle', 'regla', 'mens', 'menstrual', 'menstruation', 'monthly', 'sex']);
+
 interface Scored { article: Article; score: number }
 
 /** Library topics closest to the question, best first. */
 export function retrieve(question: string, limit = 3): Scored[] {
   if (!isOnTopic(question)) return [];
-  const asked = [...new Set(wordsOf(question).filter((w) => !STOP.has(w)).map(stem))];
+  const words = wordsOf(inLibraryWords(question));
+  const all = [...new Set(words.filter((w) => !STOP.has(w)).map(stem))];
+  // "Period" is in nearly every question, so it only counts when nothing else was said
+  const specific = all.filter((w) => !WEAK.has(w));
+  const asked = specific.length ? specific : all;
   if (!asked.length) return [];
-  const said = ` ${wordsOf(question).join(' ')} `;
+  const said = ` ${words.join(' ')} `;
   const scored = INDEX.map(({ article, keys, title, body, phrases }) => {
     let score = 0;
     let matched = 0;
@@ -128,17 +160,25 @@ export function retrieve(question: string, limit = 3): Scored[] {
   return scored.filter((s) => s.score >= 2.6).sort((a, b) => b.score - a.score).slice(0, limit);
 }
 
-/** Words so general here that matching only them says nothing about what was asked. */
-const WEAK = new Set(['period', 'cycle', 'regla', 'mens', 'menstrual', 'menstruation', 'monthly']);
+/** Topics about one situation. Sharing only "period" or "bleeding" with a question must not lead to them. */
+const ONLY_IF: Record<string, RegExp> = {
+  'bleeding-after-sex': /\b(sex\w*|intercourse|\w*talik\w*|coital|make love|penetrat\w*|nag ?do)\b/i,
+  'bleeding-in-pregnancy': /\b(pregnan\w*|buntis\w*|\w*bubuntis|preggy|preggo|jontis|miscarr\w*|nakunan)\b/i,
+  'basal-temperature': /\b(temp\w*|thermometer|bbt|basal|init ng katawan)\b/i,
+  sleep: /\b(sleep\w*|insomnia|tulog\w*|\w*tulog|puyat\w*|antok\w*|awake|night\w*|gabi|rest\w*|tired|nap\w*|pawis\w*|sweat\w*|gising\w*|himbing)\b/i,
+};
 
 /** The one topic to answer with, or undefined when the match is only on "period". */
 function bestTopic(question: string): Article | undefined {
-  const top = retrieve(question)[0]?.article;
+  const direct = directTopic(question);
+  if (direct) return ARTICLES.find((a) => a.id === direct);
+  const top = retrieve(question).map((s) => s.article).find((a) => !ONLY_IF[a.id] || ONLY_IF[a.id].test(question));
   if (!top) return undefined;
-  const specific = wordsOf(question).filter((w) => !STOP.has(w)).map(stem).filter((w) => !WEAK.has(w));
+  const specific = wordsOf(inLibraryWords(question)).filter((w) => !STOP.has(w)).map(stem).filter((w) => !WEAK.has(w));
   if (!specific.length) return top;
   const { keys, title, body } = INDEX.find((x) => x.article === top)!;
-  return specific.some((w) => keys.has(w) || title.has(w) || body.has(w)) ? top : undefined;
+  // One word in passing is how a question about period length once got the topic on thermometers
+  return specific.some((w) => keys.has(w) || title.has(w)) || specific.filter((w) => body.has(w)).length > 1 ? top : undefined;
 }
 
 // ---------- Wording helpers ----------
@@ -184,9 +224,13 @@ function nextPeriod(v: CycleView): Reply {
     return { basis: ['records'], text: `I cannot estimate yet. SikLo waits for three complete cycles so it never guesses, and you have ${plural(v.prediction.cycles_used, 'complete cycle')} recorded so far. Adding earlier start dates in Profile would help.` };
   }
   const days = diffDays(parseDate(v.today), parseDate(v.next.likely));
-  if (days < 0) {
+  if (v.today > v.next.to) {
     return { basis: ['estimate', 'records'], next: ['Why is my period late?', 'Is my cycle regular?'],
-      text: `Your period was estimated around ${fmt(v.next.likely)}, which was ${plural(-days, 'day')} ago, and no new period has been recorded since. If it has started, add the date and I will update the estimate. If it has not, cycles do shift, and the estimate can be off.` };
+      text: `Your period was estimated between ${fmt(v.next.from)} and ${fmt(v.next.to)}, and no new period has been recorded since. If it has started, add the date and I will update the estimate. If it has not, cycles do shift, and the estimate can be off.` };
+  }
+  if (v.today >= v.next.from) {
+    return { basis: ['estimate'], next: ['How accurate is this estimate?', 'What helps with cramps?'],
+      text: `Your period could start any day now. It ${days < 0 ? 'was' : 'is'} estimated around ${fmt(v.next.likely)}, and anywhere from ${fmt(v.next.from)} to ${fmt(v.next.to)} would be ordinary. If it has started, add the date and I will update the estimate.` };
   }
   const when = days > 1 ? `in about ${plural(days, 'day')}` : days === 1 ? 'tomorrow' : 'today';
   const range = v.next.from === v.next.to ? '' : `, most likely between ${fmt(v.next.from)} and ${fmt(v.next.to)}`;
@@ -209,10 +253,16 @@ function late(v: CycleView, askingWhy: boolean): Reply {
   const days = diffDays(parseDate(v.next.likely), parseDate(v.today));
   if (days <= 0) {
     return { basis: ['estimate'], next: ['When is my next period?', 'Why do periods come late?'],
-      text: `You are not late by SikLo's estimate. Your period is expected around ${fmt(v.next.likely)}${v.next.to > v.next.likely ? `, and anywhere up to ${fmt(v.next.to)} fits your recent cycles` : ''}.` };
+      text: `You are not late by SikLo's estimate. Your period is expected around ${fmt(v.next.likely)}${v.next.to > v.next.likely ? `, and anywhere up to ${fmt(v.next.to)} would still be ordinary` : ''}.` };
   }
-  const inside = v.today <= v.next.to ? ` That is still inside your usual range, which runs to ${fmt(v.next.to)}.` : '';
-  const lead = `Your period was estimated around ${fmt(v.next.likely)}, so it is about ${plural(days, 'day')} later than that estimate.${inside}`;
+  if (v.today <= v.next.to) {
+    const lead = `Not late yet by SikLo's estimate. The middle of it was ${fmt(v.next.likely)}, ${plural(days, 'day')} ago, but anywhere up to ${fmt(v.next.to)} would still be ordinary.`;
+    return askingWhy
+      ? { basis: ['estimate', 'library'], next, reword: true, article: 'missed-period', text: `${lead} ${LATE_REASONS}` }
+      : { basis: ['estimate'], next: ['Why do periods come late?', 'When is my next period?'], text: `${lead} If you could be pregnant, a test is the only way to know.` };
+  }
+  const over = diffDays(parseDate(v.next.to), parseDate(v.today));
+  const lead = `Your period was estimated between ${fmt(v.next.from)} and ${fmt(v.next.to)}, so it is ${plural(over, 'day')} past that range. One later cycle is common.`;
   return askingWhy
     ? { basis: ['estimate', 'library'], next, reword: true, article: 'missed-period', text: `${lead} I cannot tell you the cause. ${LATE_REASONS}` }
     : { basis: ['estimate'], next: ['Why is my period late?', ...next.slice(0, 1)],
@@ -354,7 +404,7 @@ function personalReply(what: Personal, question: string, subject: Subject | unde
   if (what === 'my_concerns') return concerns(ctx.view);
   const v = ctx.view;
   if (!v) {
-    if (what === 'why_late') return { basis: ['library'], article: 'missed-period', reword: true, text: `I do not have any period dates saved, so I cannot say whether yours is late. ${LATE_REASONS}` };
+    if (what === 'why_late' || what === 'late') return { basis: ['library'], article: 'missed-period', reword: true, text: `I do not have any period dates saved, so I cannot say whether yours is late. ${LATE_REASONS}` };
     const logged = ctx.entries && Object.keys(ctx.entries).length > 0;
     if ((what === 'range' || what === 'symptom_history') && !logged) return { basis: ['records'], text: 'Nothing has been logged on this device yet, so there is nothing to look back on. You can log how you feel from Today or by tapping a day in Calendar.' };
     if (!(what === 'range' && logged)) return { basis: ['records'], text: NO_DATES };
@@ -464,7 +514,7 @@ const APP_HELP: Record<AppHelp, { text: string; next: string[] }> = {
     next: ['What should I log?', 'What can this app do?'],
   },
   accuracy: {
-    text: 'SikLo takes the middle value of your last few cycle lengths and counts forward from your last period. It shows a range from your shortest to longest recent cycle, because no app can know the exact day. It needs three complete cycles first, and it updates each time you record a new period. It is never a guarantee, and it is not birth control.',
+    text: 'SikLo takes the middle value of your last few cycle lengths and counts forward from your last period. It shows a range of days that allows for how much your cycles have varied and how much most people\'s do, because no app can know the exact day. It needs three complete cycles first, and it updates each time you record a new period. It is never a guarantee, and it is not birth control.',
     next: ['When is my next period?', 'Is my cycle regular?'],
   },
   prediction_vs_record: {
@@ -540,25 +590,31 @@ const NEAREST: [RegExp, string][] = [
 
 // ---------- Putting an answer together ----------
 export function answerQuestion(question: string, ctx: AnswerContext = {}): Answer {
+  const lang = languageOf(question) ?? ctx.thread?.lang ?? 'en';
+  const answer = answerInEnglish(suggestionBehind(question) ?? question, ctx);
+  return lang === 'fil' ? inFilipino(answer, ctx) : { ...answer, thread: { ...answer.thread, lang } };
+}
+
+function answerInEnglish(question: string, ctx: AnswerContext): Answer {
   const asked = question.trim();
   const before: Thread = ctx.thread ?? { declined: 0 };
-  const make = (part: Partial<Answer> & Pick<Answer, 'kind' | 'text'>): Answer => ({
-    sources: [], personal: [], crisis: false, showMedicalNote: false, basis: [], next: [], reword: false, thread: before, ...part,
+  const make = (part: Partial<Answer> & Pick<Answer, 'kind' | 'text' | 'about'>): Answer => ({
+    sources: [], personal: [], crisis: false, showMedicalNote: false, basis: [], next: [], reword: false, lang: 'en', thread: before, ...part,
   });
-  if (!asked) return make({ kind: 'unknown', text: 'Ask me anything about cycles, symptoms, or what you have logged.' });
+  if (!asked) return make({ kind: 'unknown', about: { kind: 'empty' }, text: 'Ask me anything about cycles, symptoms, or what you have logged.' });
 
   // 1. Safety first, whatever else the message says
   const flag = safetyCheck(asked);
   if (flag) {
     const crisis = isCrisis(flag);
     const next = flag === 'pregnancy' ? ['What are early signs of pregnancy?', 'When should I take a pregnancy test?'] : [];
-    return make({ kind: 'safety', text: FIXED_REPLIES[flag], crisis, showMedicalNote: !crisis, next, thread: { declined: before.declined } });
+    return make({ kind: 'safety', about: { kind: 'safety', flag }, text: FIXED_REPLIES[flag], crisis, showMedicalNote: !crisis, next, thread: { declined: before.declined } });
   }
 
   const libraryAnswer = (article: Article, q: string): Answer => {
     const subject = subjectIn(q);
     return make({
-      kind: 'library', text: article.text, sources: [article.title], personal: personalLines(ctx, q, subject),
+      kind: 'library', about: { kind: 'topic', id: article.id, asked: q }, text: article.text, sources: [article.title], personal: personalLines(ctx, q, subject),
       showMedicalNote: true, basis: ['library'], reword: true,
       next: (RELATED[article.id] ?? DEFAULT_NEXT).filter((n) => n.toLowerCase() !== q.toLowerCase()),
       thread: { article: article.id, subject: subject ?? undefined, declined: before.declined },
@@ -567,16 +623,29 @@ export function answerQuestion(question: string, ctx: AnswerContext = {}): Answe
   const personal = (what: Personal, q: string, subject?: Subject): Answer | null => {
     const r = personalReply(what, q, subject, ctx);
     return r && make({
-      kind: 'cycle', text: r.text, basis: r.basis, next: r.next ?? [], reword: r.reword ?? false, showMedicalNote: true,
+      kind: 'cycle', about: { kind: 'personal', what, asked: q, subject }, text: r.text, basis: r.basis, next: r.next ?? [], reword: r.reword ?? false, showMedicalNote: true,
       thread: { article: r.article, intent: what, subject, declined: before.declined },
     });
   };
 
-  // 2. What is being asked
+  // 2. A detail the person already gave, such as "2 weeks late", is answered from that detail
+  const today = ctx.today ?? ctx.view?.today ?? '';
+  const detail = detailIn(asked, today);
+  if (detail && !(detail.what === 'last_start' && detail.date === ctx.view?.cycleStart)) {
+    const topic = ARTICLES.find((a) => a.id === topicOf(detail))!;
+    return make({
+      kind: 'library', about: { kind: 'said', detail, id: topic.id }, text: sayDetail(detail, ctx.view, today, 'en'), sources: [topic.title], showMedicalNote: true,
+      basis: usesEstimate(detail, ctx.view) ? ['library', 'estimate'] : ['library'], next: RELATED[topic.id] ?? DEFAULT_NEXT, thread: { article: topic.id, declined: before.declined },
+    });
+  }
+
+  // 3. What is being asked
   let intent: Intent = classify(asked);
+  // The start they named is the one already recorded, so the records can answer
+  if (detail?.what === 'last_start' && detail.asksNext) intent = { kind: 'personal', what: 'next_period' };
 
   // "What about last month?" or "and headaches?" carries on from the last question
-  const more = /^(and|what about|how about|paano (naman )?(ang|yung))\b/i.test(asked) || wordsOf(asked).length <= 2;
+  const more = /^(and|what about|how about|paano (naman )?(ang|yung)|eh|e|at)\b/i.test(asked) || wordsOf(asked).length <= 2;
   if (more && (intent.kind === 'health' || intent.kind === 'personal')) {
     const subject = subjectIn(asked) ?? undefined;
     const time = rangeIn(asked, ctx.periods ?? [], ctx.today ?? ctx.view?.today ?? '2000-01-01');
@@ -587,14 +656,14 @@ export function answerQuestion(question: string, ctx: AnswerContext = {}): Answe
   switch (intent.kind) {
     case 'social': {
       const r = socialReply(intent.what, ctx);
-      return make({ kind: 'social', text: r.text, next: r.next });
+      return make({ kind: 'social', about: intent, text: r.text, next: r.next });
     }
     case 'app': {
       const r = APP_HELP[intent.what];
-      return make({ kind: 'app', text: r.text, next: r.next, basis: ['app'], thread: { declined: before.declined } });
+      return make({ kind: 'app', about: intent, text: r.text, next: r.next, basis: ['app'], thread: { declined: before.declined } });
     }
     case 'off_topic':
-      return make({ kind: 'off_topic', text: declineText(intent.what, before.declined), thread: { ...before, declined: before.declined + 1 } });
+      return make({ kind: 'off_topic', about: { kind: 'off_topic', what: intent.what, times: before.declined }, text: declineText(intent.what, before.declined), thread: { ...before, declined: before.declined + 1 } });
     case 'personal': {
       const a = personal(intent.what, asked, intent.subject);
       if (a) return a;
@@ -614,23 +683,24 @@ export function answerQuestion(question: string, ctx: AnswerContext = {}): Answe
         if (related) return libraryAnswer(related, related.title);
       }
       return make({
-        kind: 'clarify', next: ['Why do I get cramps?', 'When is my next period?', 'What can this app do?'],
+        kind: 'clarify', about: { kind: 'clarify' }, next: ['Why do I get cramps?', 'When is my next period?', 'What can this app do?'],
         text: 'I want to be sure I understand. Could you tell me a little more: is it about a symptom you are having, your period dates, or something you logged?',
       });
     }
   }
 
-  // 3. The library
+  // 4. The library
   if (!isOnTopic(asked)) {
-    return make({ kind: 'off_topic', text: declineText(null, before.declined), thread: { ...before, declined: before.declined + 1 } });
+    return make({ kind: 'off_topic', about: { kind: 'off_topic', what: null, times: before.declined }, text: declineText(null, before.declined), thread: { ...before, declined: before.declined + 1 } });
   }
-  const long = /\b(period|bleed\w*|mens|regla)\b.*?\b(\d+) days?\b/i.exec(asked);
+  const long = directTopic(asked) ? null : /\b(period|bleed\w*|mens|regla|dinudugo)\b.*?\b(\d+) (?:days?|araw)\b/i.exec(asked)
+    ?? /(\b)(\d+) (?:days?|araw)\b.*?\b(?:period|bleed\w*|mens|regla|dinudugo)\b/i.exec(asked);
   const hit = long && Number(long[2]) > 7 ? ARTICLES.find((a) => a.id === 'heavy-bleeding') : bestTopic(asked);
   const nearest = NEAREST.find(([re]) => re.test(asked.toLowerCase()))?.[1];
   const article = hit ?? ARTICLES.find((a) => a.id === nearest);
   if (article) return libraryAnswer(article, asked);
   return make({
-    kind: 'unknown', showMedicalNote: true, next: ['What are the phases of a cycle?', 'When should I see a doctor?'],
+    kind: 'unknown', about: { kind: 'unknown' }, showMedicalNote: true, next: ['What are the phases of a cycle?', 'When should I see a doctor?'],
     text:
       'That is a fair question, but I do not have a topic covering it yet. A healthcare professional is the right place ' +
       'to ask about anything specific to your body. I can explain how cycles work, common symptoms, or what you have logged.',

@@ -77,8 +77,10 @@ test('fertile window answers say plainly that it is not birth control', () => {
 test('late question compares against the estimate, and keeps pregnancy honest', () => {
   const onTime = answerQuestion('am i late', { view: view() });
   assert.match(onTime.text, /not late/);
+  // A day or two past the middle of the range is not late
+  assert.match(answerQuestion('am i late', { view: view('2026-11-22') }).text, /Not late yet.*November 20, 2 days ago.*up to November 23/);
   const late = answerQuestion('am i late', { view: view('2026-11-30') });
-  assert.match(late.text, /later than that estimate/);
+  assert.match(late.text, /between November 17 and November 23, so it is 7 days past that range/);
   assert.match(late.text, /test is the only way/);
 });
 
@@ -197,7 +199,7 @@ test('the brief: every acceptance question behaves as asked', () => {
   assert.match(ask('When is my next period?').text, /November 20.*projection.*not a confirmed date/);
   assert.match(ask('Why is my period late?').text, /not late/);
   const late = ask('Why is my period late?', ctx('2026-11-30'));
-  assert.match(late.text, /10 days later.*cannot tell you the cause.*stress.*test/);
+  assert.match(late.text, /7 days past that range.*cannot tell you the cause.*stress.*test/);
   assert.match(ask('What phase am I in?').text, /day 11.*fertile window.*estimate/);
   const cramps = ask('Why do I have cramps?');
   assert.deepEqual(cramps.sources, ['Period cramps']);
@@ -257,7 +259,8 @@ test('irregular cycles are never called regular, and steadiness needs three cycl
 });
 
 test('new records change the answer straight away', () => {
-  assert.match(ask('when is my next period', ctx('2026-11-25')).text, /which was 5 days ago, and no new period/);
+  assert.match(ask('when is my next period', ctx('2026-11-21')).text, /any day now. It was estimated around November 20/);
+  assert.match(ask('when is my next period', ctx('2026-11-25')).text, /between November 17 and November 23, and no new period/);
   assert.match(ask('when is my next period', ctx('2026-11-25', [...REGULAR, p('2026-11-21')])).text, /December 19/);
 });
 
@@ -312,7 +315,8 @@ test('every suggested next question has an answer', () => {
 
 test('a bad headache in Filipino gets the headache topic and its urgent signs', () => {
   const a = answerQuestion('sobrang sakit ng ulo ko');
-  assert.deepEqual(a.sources, ['Headaches']);
-  assert.match(a.text, /urgent care for a sudden, very severe headache/);
-  assert.deepEqual(answerQuestion('ang sakit sakit ng puson ko').sources, ['Period cramps']);
+  assert.deepEqual(a.sources, ['Sakit ng ulo']);
+  assert.match(a.english!, /urgent care for a sudden, very severe headache/);
+  assert.match(a.text, /Magpagamot agad kung biglaan at napakatindi ng sakit ng ulo/);
+  assert.deepEqual(answerQuestion('ang sakit sakit ng puson ko').sources, ['Sakit ng puson']);
 });

@@ -189,7 +189,7 @@ export function createListener(opts: ListenerOptions): Listener | null {
 }
 
 /** Read a reply out loud, using a voice already on the device. */
-export function speak(text: string): void {
+export function speak(text: string, lang: 'en' | 'fil' = 'en'): void {
   if (!canSpeak()) return;
   try {
     speechSynthesis.cancel();
@@ -198,7 +198,10 @@ export function speak(text: string): void {
     u.pitch = 1;
     // Some browsers also list voices that send the text to a server to be spoken
     const local = speechSynthesis.getVoices().filter((v) => v.localService);
-    const voice = local.find((v) => v.lang === 'en-PH') ?? local.find((v) => v.lang.startsWith('en'));
+    const philippine = local.find((v) => v.lang.replace('_', '-') === 'en-PH');
+    // Any other English voice would garble Filipino, so without a fitting one it stays quiet
+    const voice = lang === 'fil' ? local.find((v) => /^(fil|tl)\b/i.test(v.lang)) ?? philippine
+      : philippine ?? local.find((v) => v.lang.startsWith('en'));
     if (!voice) return;
     u.voice = voice;
     speechSynthesis.speak(u);

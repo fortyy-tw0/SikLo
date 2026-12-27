@@ -1,5 +1,5 @@
 /**
- * SikLo health library: 99 topics and 384 on-topic terms.
+ * SikLo health library: 103 topics and 394 on-topic terms.
  *
  * GENERATED FILE - do not edit by hand.
  *
@@ -10,7 +10,7 @@
  * keep the library safe (no doses, no diagnoses, no claims about "safe days")
  * before it will write this file.
  *
- * 0 of 99 topics have been signed off by a qualified professional.
+ * 0 of 103 topics have been signed off by a qualified professional.
  * The rest are team-written summaries pending review.
  */
 export interface Article {
@@ -25,7 +25,7 @@ export interface Article {
 
 export const SOURCE_NOTE = 'SikLo health library (team-written summary, pending medical review)';
 
-/** How many topics a professional has reviewed, of 99. */
+/** How many topics a professional has reviewed, of 103. */
 export const REVIEWED_COUNT = 0;
 
 export const ARTICLES: readonly Article[] = [
@@ -98,7 +98,15 @@ export const ARTICLES: readonly Article[] = [
     title: "Hormonal birth control and periods",
     keywords: "birth control, contraceptive, contraception, pill, pills, implant, injection, iud, hormonal, family planning, pills changed my period",
     text:
-      "Hormonal birth control, such as the pill, implant, injection, or hormonal IUD, can change periods. They may become lighter, shorter, irregular, include spotting, or stop for a while. These changes are often expected, but a healthcare professional can tell you what is normal for your method. Do not stop or change a method without talking to a provider, and ask them about missed doses.",
+      "Hormonal birth control, such as the pill, implant, injection, or hormonal IUD, can change periods. They may become lighter, shorter, irregular, include spotting, or stop for a while. These changes are often expected, but a healthcare professional can tell you what is normal for your method. Do not stop or change a method without talking to a provider, and ask them about missed doses. Weight gain is a common worry, but studies have not shown that the pill causes it. Tell your provider about any change that bothers you.",
+    reviewed: false,
+  },
+  {
+    id: "bleeding-after-sex",
+    title: "Bleeding after sex",
+    keywords: "bleeding after sex, bleed after sex, blood after sex, after intercourse, postcoital, dinugo pagkatapos makipagtalik",
+    text:
+      "Bleeding after sex should be checked by a healthcare professional, even if it is light or only happens sometimes. Common causes include dryness, an infection, small growths called polyps, or changes on the surface of the cervix, and most can be treated. Less often it can be a sign of something serious, including cancer, so do not wait for it to settle. A doctor, midwife or health centre can look into it, and it helps to note the dates. Get help the same day if you have missed a period and have belly pain, or straight away if bleeding is heavy or you feel faint. If sex was not something you wanted, you deserve care and support, and a hospital can help.",
     reviewed: false,
   },
   {
@@ -184,7 +192,7 @@ export const ARTICLES: readonly Article[] = [
   {
     id: "contraception-types",
     title: "Kinds of contraception",
-    keywords: "contraception birth control pill iud implant injection condom options prevent pregnancy",
+    keywords: "contraception birth control pill iud implant injection condom withdrawal pull out options prevent pregnancy",
     text:
       "There are several kinds of contraception, including pills, injections, implants, intrauterine devices, and barrier methods such as condoms. They differ in how they work, how effective they are, and how they affect bleeding. Only condoms also reduce the risk of sexually transmitted infections. Which one suits you depends on your health and your plans, so a healthcare professional or family planning clinic is the right place to decide.",
     reviewed: false,
@@ -354,7 +362,7 @@ export const ARTICLES: readonly Article[] = [
     title: "How SikLo estimates your next period",
     keywords: "how does siklo predict estimate work accurate calculation algorithm",
     text:
-      "SikLo looks at the gaps between your recorded period start dates, takes the middle value of your recent cycles, and counts that forward from your last period. It shows a range from your shortest to your longest recent cycle rather than one date. It waits until you have three complete cycles before estimating anything, so it never guesses from too little information.",
+      "SikLo looks at the gaps between your recorded period start dates, takes the middle value of your recent cycles, and counts that forward from your last period. It shows a range of days rather than one date, wide enough for how much your cycles have varied and how much most people's do. It waits until you have three complete cycles before estimating anything, so it never guesses from too little information.",
     reviewed: false,
   },
   {
@@ -363,6 +371,14 @@ export const ARTICLES: readonly Article[] = [
     keywords: "hygiene wash clean douche soap smell shower bath vagina",
     text:
       "Washing the outside with water, and mild unscented soap if you like, is enough. The vagina cleans itself, and douching or scented products can upset its natural balance and raise the risk of irritation and infection. Changing products regularly matters more than extra washing. A strong unusual smell with itching or discharge should be checked.",
+    reviewed: false,
+  },
+  {
+    id: "illness-cycle",
+    title: "Being ill, COVID-19 and vaccines",
+    keywords: "covid, vaccine, vaccinated, bakuna, been sick, illness, dengue, after being sick, nagkasakit",
+    text:
+      "Being ill can shift a period, because the body may delay ovulation while it recovers. In studies, both COVID-19 and its vaccine were linked to a cycle about one day longer on average, and this usually went away by the next cycle. If your cycles stay different for three months or more, your periods stop, or bleeding becomes very heavy, see a healthcare professional rather than putting it down to the illness.",
     reviewed: false,
   },
   {
@@ -411,6 +427,14 @@ export const ARTICLES: readonly Article[] = [
     keywords: "libido sex drive desire horny interest low high",
     text:
       "Many people notice desire shifts across the cycle, often rising around ovulation and dropping before a period, though patterns differ and other things like stress, sleep, medicines and relationships matter at least as much. There is no correct level. A sudden lasting change you are unhappy with can be discussed with a healthcare professional.",
+    reviewed: false,
+  },
+  {
+    id: "light-periods",
+    title: "Lighter or shorter periods than usual",
+    keywords: "light period, lighter period, short period, shorter period, scanty, less blood, konti ng regla, kaunti, mahina ang regla",
+    text:
+      "A lighter or shorter period now and then is usually nothing to worry about, and bleeding for two to seven days is the common range. Stress, weight loss, a lot of exercise, thyroid changes, hormonal birth control and the years before menopause can all make periods lighter. Light bleeding can also happen in early pregnancy, so take a test if that is possible. See a healthcare professional if your periods stay lighter than usual for about three months, or if you have other new symptoms.",
     reviewed: false,
   },
   {
@@ -526,6 +550,14 @@ export const ARTICLES: readonly Article[] = [
     reviewed: false,
   },
   {
+    id: "painful-sex",
+    title: "Pain during or after sex",
+    keywords: "painful sex, sex hurts, pain during sex, pain after sex, dyspareunia, masakit makipagtalik",
+    text:
+      "Sex should not have to hurt. Pain can come from dryness, not feeling relaxed, an infection, tight muscles, or conditions such as endometriosis. It is always fine to stop, and going slowly or using a lubricant helps some people. See a healthcare professional if it keeps happening, or if it comes with bleeding, unusual discharge, sores, or pelvic pain. Get help the same day if the pain is severe or you have a fever.",
+    reviewed: false,
+  },
+  {
     id: "pcos",
     title: "About PCOS",
     keywords: "pcos, pmos, polycystic, ovary, ovaries, syndrome, cyst, cysts, hormonal, excess hair, hirsutism, no period",
@@ -560,9 +592,9 @@ export const ARTICLES: readonly Article[] = [
   {
     id: "period-myths-ph",
     title: "Common period myths",
-    keywords: "myth, myths, pamahiin, bawal, maligo, bathe, bath, shower, ligo, wash hair, maasim, sour, exercise, swim, totoo ba",
+    keywords: "myth, myths, pamahiin, bawal, maligo, bathe, bath, shower, ligo, wash hair, maasim, sour, malamig, cold drinks, cold water, ice, softdrinks, hair dye, kulay ng buhok, totoo ba",
     text:
-      "Bathing and washing your hair during your period are safe and help you stay clean and comfortable. Warm showers may even ease cramps. Eating sour food does not stop or worsen a period, and light exercise or swimming is fine and can help with cramps. If a belief makes you uncomfortable or worried, it's okay to ask a healthcare professional what is safe for you.",
+      "Bathing and washing your hair during your period are safe and help you stay clean and comfortable. Warm showers may even ease cramps. Cold drinks, ice and sour food do not stop or worsen a period, and light exercise or swimming is fine and can help with cramps. If a belief makes you uncomfortable or worried, it's okay to ask a healthcare professional what is safe for you.",
     reviewed: false,
   },
   {
@@ -632,7 +664,7 @@ export const ARTICLES: readonly Article[] = [
   {
     id: "school-work",
     title: "Managing a period at school or work",
-    keywords: "school work class office period leak supplies emergency bag",
+    keywords: "school work class office period leak leaked stain tagos supplies emergency bag",
     text:
       "Keeping a small supply of products, a spare pair of underwear and pain relief in your bag reduces the stress of an unexpected period. Knowing where the nearest toilet and clinic are helps too. If pain regularly keeps you from attending school or work, that is a medical issue worth raising, not something to push through alone.",
     reviewed: false,
@@ -827,4 +859,4 @@ export const ARTICLES: readonly Article[] = [
  * Words that make a question on-topic for SikLo. A question with none of
  * these is declined rather than matched to the nearest article.
  */
-export const TOPIC_TERMS: ReadonlySet<string> = new Set(["abdomen", "absorbent", "acne", "adenomyosis", "alcohol", "always", "amenorrhea", "anaemia", "anemia", "antidepressant", "antok", "anxiety", "anxious", "appetite", "appointment", "attack", "baby", "bacterial", "balisa", "baog", "barrier", "basal", "bawal", "bbt", "belly", "birth", "bladder", "bleed", "bleeding", "bloated", "bloating", "blood", "bmi", "boobs", "bowel", "breakout", "breakouts", "breast", "breastfeeding", "breasts", "breathless", "bukol", "buntis", "caffeine", "cancer", "candida", "cervical", "cervix", "chest", "chills", "chin", "chlamydia", "chocolate", "clot", "clots", "conceive", "conceiving", "conception", "condom", "condoms", "constipation", "contraception", "contraceptive", "cortisol", "cough", "coughing", "coughs", "cramp", "cramping", "cramps", "crave", "craving", "cravings", "crying", "cup", "cups", "cycle", "cycles", "cyst", "cystitis", "cysts", "dalaw", "dehydrated", "dehydration", "depo", "depressed", "depression", "diarrhea", "diarrhoea", "dibdib", "dinadatnan", "discharge", "dizziness", "dizzy", "douche", "dugo", "dumating", "dysmenorrhea", "dysphoric", "ease", "egg", "ehersisyo", "emergency", "emotional", "endo", "endometrial", "endometriosis", "endometrium", "estimate", "estimates", "estrogen", "exhausted", "faint", "fainting", "fallopian", "fatigue", "fertile", "fertility", "fever", "fibroid", "fibroids", "fishy", "flashes", "flow", "flu", "fluid", "flushes", "follicular", "frequent", "gamot", "gonorrhea", "gulay", "gutom", "gynecologist", "gynecology", "headache", "headaches", "health", "healthcare", "hilo", "hirsutism", "hita", "hopeless", "hormonal", "hormone", "hormones", "horny", "hospital", "hpv", "hunger", "hungry", "hygiene", "hyperthyroid", "hypothyroid", "hysterectomy", "ihi", "implant", "implants", "infection", "infections", "infertile", "infertility", "injection", "injections", "inserted", "insomnia", "intercourse", "iron", "irregular", "irritable", "itches", "iud", "iyakin", "kabag", "kinakabahan", "lactation", "lagnat", "lbm", "leg", "libido", "lightheaded", "ligo", "likod", "lining", "lochia", "log", "logged", "logging", "lonely", "lump", "lumps", "lunas", "lungkot", "luteal", "maasim", "mabaho", "mabuntis", "magpatingin", "makati", "makatulog", "maligo", "malunggay", "manage", "medication", "medicine", "medicines", "menarche", "menopausal", "menopause", "mens", "menses", "menstrual", "menstrualcup", "menstruate", "menstruation", "migraine", "miscarriage", "missed", "mittelschmerz", "monthly", "mood", "moods", "moody", "mucus", "myoma", "nagsusuka", "namuong", "napkin", "nasusuka", "nausea", "nauseous", "nervous", "nipple", "nose", "nurse", "nursing", "nutrition", "obgyn", "obstetrician", "odor", "oily", "opk", "ovarian", "ovaries", "ovary", "overthinking", "ovulate", "ovulating", "ovulation", "ovulatory", "ovum", "pabago", "pad", "pads", "pagod", "pagreregla", "painkiller", "pale", "pamahiin", "pampawala", "panganganak", "panic", "panties", "pantyliner", "pantyliners", "pap", "patak", "pcos", "pee", "pelvic", "perimenopause", "period", "periods", "phase", "phases", "pill", "pills", "pimple", "pimples", "pmdd", "pmos", "pms", "poisoning", "polycystic", "poop", "postpartum", "predict", "prediction", "pregnancy", "pregnant", "premenstrual", "progesterone", "protection", "puberty", "puson", "puyat", "rage", "rash", "regla", "relief", "relieve", "reliever", "remedies", "remedy", "reusable", "runny", "screening", "sex", "sexually", "sick", "siklo", "sinat", "sipon", "skipped", "sleep", "sleeping", "sleepy", "smear", "soaking", "spotting", "std", "sterilize", "sti", "sticky", "stomach", "stool", "stress", "stressed", "stretchy", "sweats", "swollen", "symptom", "symptoms", "syndrome", "tae", "tagihawat", "tampon", "tampons", "teenager", "temp", "temperature", "thermometer", "thigh", "thinner", "thirsty", "throat", "throwing", "thrush", "thyroid", "tired", "tiredness", "tiyan", "toxic", "tracking", "trangkaso", "transmitted", "tss", "ttc", "tummy", "ubo", "uhaw", "ulo", "ultrasound", "underwear", "unprotected", "urinary", "urine", "uterine", "uterus", "uti", "vaccine", "vagina", "vaginal", "vaginosis", "vegetables", "vomit", "vomiting", "vulva", "washable", "wet", "womb", "workout", "yeast", "yoga"]);
+export const TOPIC_TERMS: ReadonlySet<string> = new Set(["abdomen", "absorbent", "acne", "adenomyosis", "alcohol", "always", "amenorrhea", "anaemia", "anemia", "antidepressant", "antok", "anxiety", "anxious", "appetite", "appointment", "attack", "baby", "bacterial", "bakuna", "balisa", "baog", "barrier", "basal", "bawal", "bbt", "belly", "birth", "bladder", "bleed", "bleeding", "bloated", "bloating", "blood", "bmi", "boobs", "bowel", "breakout", "breakouts", "breast", "breastfeeding", "breasts", "breathless", "bukol", "buntis", "caffeine", "cancer", "candida", "cervical", "cervix", "chest", "chills", "chin", "chlamydia", "chocolate", "clot", "clots", "conceive", "conceiving", "conception", "condom", "condoms", "constipation", "contraception", "contraceptive", "cortisol", "cough", "coughing", "coughs", "covid", "cramp", "cramping", "cramps", "crave", "craving", "cravings", "crying", "cup", "cups", "cycle", "cycles", "cyst", "cystitis", "cysts", "dalaw", "dehydrated", "dehydration", "dengue", "depo", "depressed", "depression", "diarrhea", "diarrhoea", "dibdib", "dinadatnan", "dinugo", "discharge", "dizziness", "dizzy", "douche", "dugo", "dumating", "dysmenorrhea", "dyspareunia", "dysphoric", "ease", "egg", "ehersisyo", "emergency", "emotional", "endo", "endometrial", "endometriosis", "endometrium", "estimate", "estimates", "estrogen", "exhausted", "faint", "fainting", "fallopian", "fatigue", "fertile", "fertility", "fever", "fibroid", "fibroids", "fishy", "flashes", "flow", "flu", "fluid", "flushes", "follicular", "frequent", "gamot", "gonorrhea", "gulay", "gutom", "gynecologist", "gynecology", "headache", "headaches", "health", "healthcare", "hilo", "hirsutism", "hita", "hopeless", "hormonal", "hormone", "hormones", "horny", "hospital", "hpv", "hunger", "hungry", "hygiene", "hyperthyroid", "hypothyroid", "hysterectomy", "ihi", "implant", "implants", "infection", "infections", "infertile", "infertility", "injection", "injections", "inserted", "insomnia", "intercourse", "iron", "irregular", "irritable", "itches", "iud", "iyakin", "kabag", "kinakabahan", "lactation", "lagnat", "lbm", "leg", "libido", "lightheaded", "ligo", "likod", "lining", "lochia", "log", "logged", "logging", "lonely", "lump", "lumps", "lunas", "lungkot", "luteal", "maasim", "mabaho", "mabuntis", "magpatingin", "makati", "makatulog", "makipagtalik", "maligo", "malunggay", "manage", "medication", "medicine", "medicines", "menarche", "menopausal", "menopause", "mens", "menses", "menstrual", "menstrualcup", "menstruate", "menstruation", "migraine", "miscarriage", "missed", "mittelschmerz", "monthly", "mood", "moods", "moody", "mucus", "myoma", "nagsusuka", "namuong", "napkin", "nasusuka", "nausea", "nauseous", "nervous", "nipple", "nose", "nurse", "nursing", "nutrition", "obgyn", "obstetrician", "odor", "oily", "opk", "ovarian", "ovaries", "ovary", "overthinking", "ovulate", "ovulating", "ovulation", "ovulatory", "ovum", "pabago", "pad", "pads", "pagod", "pagreregla", "painkiller", "pale", "pamahiin", "pampawala", "panganganak", "panic", "panties", "pantyliner", "pantyliners", "pap", "patak", "pcos", "pee", "pelvic", "perimenopause", "period", "periods", "phase", "phases", "pill", "pills", "pimple", "pimples", "pmdd", "pmos", "pms", "poisoning", "polycystic", "poop", "postcoital", "postpartum", "predict", "prediction", "pregnancy", "pregnant", "premenstrual", "progesterone", "protection", "puberty", "puson", "puyat", "rage", "rash", "regla", "relief", "relieve", "reliever", "remedies", "remedy", "reusable", "runny", "screening", "sex", "sexually", "sick", "siklo", "sinat", "sipon", "skipped", "sleep", "sleeping", "sleepy", "smear", "soaking", "spotting", "std", "sterilize", "sti", "sticky", "stomach", "stool", "stress", "stressed", "stretchy", "sweats", "swollen", "symptom", "symptoms", "syndrome", "tae", "tagihawat", "tagos", "tampon", "tampons", "teenager", "temp", "temperature", "thermometer", "thigh", "thinner", "thirsty", "throat", "throwing", "thrush", "thyroid", "tired", "tiredness", "tiyan", "toxic", "tracking", "trangkaso", "transmitted", "tss", "ttc", "tummy", "ubo", "uhaw", "ulo", "ultrasound", "underwear", "unprotected", "urinary", "urine", "uterine", "uterus", "uti", "vaccinated", "vaccine", "vaccines", "vagina", "vaginal", "vaginosis", "vegetables", "vomit", "vomiting", "vulva", "washable", "wet", "womb", "workout", "yeast", "yoga"]);

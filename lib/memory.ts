@@ -25,6 +25,9 @@ export interface Pattern {
   confidence: Confidence;
   /** How many of her own records this rests on. */
   basedOn: number;
+  /** For a symptom: where in the cycle it mostly lands, and in how many cycles it was logged. */
+  window?: Window;
+  cycles?: number;
 }
 
 export interface MemoryInput {
@@ -120,13 +123,16 @@ export function buildMemory(input: MemoryInput): Memory {
   for (const [symptom, seen] of [...bySymptom.entries()].sort((a, b) => b[1].total - a[1].total).slice(0, 3)) {
     if (seen.total < 2) continue;
     const top = [...seen.windows.entries()].sort((a, b) => b[1] - a[1])[0];
-    const where = top && top[1] >= 2 && top[1] > seen.total / 2 ? ` Most often ${WINDOW_WORDS[top[0]]}.` : '';
+    const window = top && top[1] >= 2 && top[1] > seen.total / 2 ? top[0] : undefined;
+    const where = window ? ` Most often ${WINDOW_WORDS[window]}.` : '';
     patterns.push({
       key: `symptom_${symptom.toLowerCase().replace(/\s+/g, '_')}`,
       summary: `You have logged ${symptom.toLowerCase()} on ${plural(seen.total, 'day')}` +
         `${seen.cycles.size > 1 ? `, across ${plural(seen.cycles.size, 'cycle')}` : ''}.${where}`,
       confidence: confidenceFor(seen.total),
       basedOn: seen.total,
+      window,
+      cycles: seen.cycles.size,
     });
   }
 

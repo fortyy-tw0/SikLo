@@ -58,12 +58,14 @@ export function buildInsights(input: InsightsInput): Insight[] {
   // ---------- What to expect ----------
   if (view.next && !view.estimateOff) {
     const days = diffDays(parseDate(view.today), parseDate(view.next.likely));
-    const when = days > 1 ? `in about ${plural(days, 'day')}` : days === 1 ? 'tomorrow' : days === 0 ? 'today' : `${plural(-days, 'day')} ago`;
     out.push({
       id: 'next-period',
       tone: 'expect',
-      title: days < 0 ? `Your period was expected ${when}` : `Your next period is estimated ${when}`,
-      body: `Most likely between ${fmt(view.next.from)} and ${fmt(view.next.to)}, around ${fmt(view.next.likely)}. ` +
+      title: view.today > view.next.to ? 'Your period is later than estimated'
+        : view.today >= view.next.from ? 'Your period could start any day' : `Your next period is estimated in about ${plural(days, 'day')}`,
+      body: view.today > view.next.to
+        ? `It was estimated between ${fmt(view.next.from)} and ${fmt(view.next.to)}. One later cycle is common. If your period has started, add the date on Today.`
+        : `Most likely between ${fmt(view.next.from)} and ${fmt(view.next.to)}, around ${fmt(view.next.likely)}. ` +
         'This comes from the middle of your recent cycle lengths, so it moves as you log more.',
     });
   } else if (view.estimateOff) {

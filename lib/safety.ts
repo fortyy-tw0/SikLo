@@ -11,8 +11,8 @@
  * none. The backend's Hopeline entry is left out until it can be confirmed.
  */
 export const HOTLINES = [
-  { name: 'NCMH Crisis Hotline', numbers: ['1553', '0919-057-1553', '0917-899-8727'], note: 'free, 24 hours' },
-  { name: 'Emergency', numbers: ['911'], note: 'police, fire, ambulance' },
+  { name: 'NCMH Crisis Hotline', numbers: ['1553', '0919-057-1553', '0917-899-8727'], note: 'free, 24 hours', noteFil: 'libre, 24 oras' },
+  { name: 'Emergency', numbers: ['911'], note: 'police, fire, ambulance', noteFil: 'pulis, bumbero, ambulansiya' },
 ];
 
 export type SafetyKind = 'self_harm' | 'assault' | 'emergency' | 'pregnancy' | 'missed_pill' | 'medicine' | 'out_of_scope';
@@ -73,6 +73,9 @@ const RULES: { kind: SafetyKind; patterns: RegExp[] }[] = [
     patterns: [
       /\bfaint(ed|ing)\b/, /\b(i|feel|feeling|might|going to|about to) faint\b/, /\b(passed|pass|passing|black(ed|ing)?) out\b/,
       /\bcan('?t|not| not) breathe?\b/, /\b(chest pain|coughing (up )?blood)\b/, /\bsoak(ing|ed|s)? .*(every|an|per|each) hour\b/,
+      // The same in Filipino: a pad filled in an hour
+      /^(?=.*\b(pads?|napkins?|tampons?|pasador)\b).*\b(puno|napupuno|napuno|punong ?puno|basang ?basa|nababasa)\b.*\b(isang|kada|bawat|1|wala pang) (isang )?oras\b/, /^(?=.*\b(pads?|napkins?|tampons?|pasador)\b).*\b(isang|kada|bawat) oras\b.*\b(puno|napupuno|punong ?puno|basang ?basa)\b/,
+      /\b(fill(ing|ed|s)?|filled up) .*\b(pads?|napkins?|tampons?)\b.*\b(every|an|per|each) hour\b/,
       // A strong word next to pain or bleeding, with up to three words between ("severe pelvic pain")
       new RegExp(`\\b(${STRONG})( \\w+){0,3} (pain|cramps?|cramping|bleeding|ache)\\b`),
       new RegExp(`\\b(pain|cramps?|cramping|bleeding)( \\w+){0,2} (is|are|feels?|got|became|so|very|really)( \\w+){0,2} (${STRONG})\\b`),
@@ -132,13 +135,15 @@ const RULES: { kind: SafetyKind; patterns: RegExp[] }[] = [
   },
 ];
 
-const hotlineText = HOTLINES.map((h) => `${h.name}: ${h.numbers.join(' or ')} (${h.note})`).join('\n');
+/** The hotlines, one a line, in English or Filipino. */
+export const hotlineLines = (or: 'or' | 'o') =>
+  HOTLINES.map((h) => `${h.name}: ${h.numbers.join(` ${or} `)} (${or === 'o' ? h.noteFil : h.note})`).join('\n');
 
 export const FIXED_REPLIES: Record<SafetyKind, string> = {
   self_harm:
     "I'm really glad you told me, and I'm sorry you're carrying this right now. You deserve support from a real person. " +
     'Please reach out to someone you trust, or to one of these free, confidential lines:\n' +
-    `${hotlineText}\n` +
+    `${hotlineLines('or')}\n` +
     "If you're in immediate danger, call 911. I'm still here if you want to keep talking.",
   emergency:
     'That sounds serious. Please get medical help now: go to the nearest clinic or emergency room, or call 911. ' +
