@@ -91,6 +91,18 @@ const ARRIVE = '(datnan|dinatnan|magkaron|magkaroon|magkameron|reglahin|magregla
 const LESS = '(light|lighter|short|shorter|less|scanty|konti|kaunti|kakaunti|unti|onti|mahina|humina)';
 const AFTER = '(after|every time|when|during|pagkatapos|tuwing|kapag|pag|matapos|habang)';
 const DIRECT: readonly (readonly [RegExp, string])[] = [
+  [/\b(if|kung|kapag|pag)\b.*\b(positive|negative)\b.*\b(pt|test)\b|\b(if|kung|kapag|pag)\b.*\b(pt|test)\b.*\b(positive|negative)\b/, 'missed-period-test'],
+  [/\bsex\b.*\b(yesterday|last night|kagabi|kahapon|kanina|today)\b.*\b(pregnant|buntis|mabuntis|mabubuntis)\b/, 'emergency-contraception'],
+  [/\b(hindi|di|didnt|did not|wala|walang|no|skipped|missed)\b( \w+){0,4} (niregla|nireregla|dinatnan|regla|mens|period)\b( \w+){0,2} (last month|this month|nakaraang buwan|noong nakaraang buwan|ngayong buwan)\b/, 'missed-period'],
+  [/\b(regla|period|mens)\b( \w+){0,3} (1|2|one|two|isang|dalawang|1 to 2) (day|days|araw)( \w+)? (lang|only)\b/, 'light-periods'],
+  [/\b(travel|b[iy]+ahe)\b.*\b(delayed|late)\b/, 'travel'],
+  [/\b(i ?m|i am) (9|1[0-2]) and\b.*\b(have|got|started)\b.*\b(regla|period|mens)\b/, 'first-period'],
+  [/\b(nilalagnat|lagnat|may lagnat)\b/, 'fever'],
+  [/\bday [1-9]\b.*\b(heavy|malakas)\b|\b(heavy|malakas)\b.*\bday [1-9]\b/, 'heavy-bleeding'],
+  [/\b(weigh|underweight|lost weight|pumayat|payat|\d\d ?(kg|kilos?))\b.*\b(period|regla|mens)\b/, 'weight-cycles'],
+  [/\b(nag ?t?try|nagta try|sinusubukan|gusto)\b.*\b(magka ?baby|magka ?anak|mabuntis)\b/, 'trying-to-conceive'],
+  [/\b([89]|1[0-2]) (pa lang|palang|years old|yo|taong gulang|na)\b.*\b(may|meron|nagka|have|got|started|nagkaroon)\b.*\b(regla|period|mens)\b/, 'first-period'],
+  [/\bbefore (my |the )?(period|mens|regla)\b.*\b(sad|cry\w*|moody|irritable|angry|anxious|emotional|down|depressed)\b/, 'pms'],
   // Bleeding after sex is always worth a check, so nothing reassuring may be shown for it.
   // "Can I have sex while bleeding?" is a different question: there the sex comes after the word.
   [new RegExp(`\\b${BLOOD}\\b( \\w+){0,4} (after|every time|pagkatapos|tuwing|matapos|kapag|pag)( \\w+){0,4} ${SEX}\\b`), 'bleeding-after-sex'],
@@ -100,6 +112,7 @@ const DIRECT: readonly (readonly [RegExp, string])[] = [
   [new RegExp(`\\b(can|could|may|is it|ok|okay|safe|pwede|pwedeng|bawal)\\b( \\w+){0,5} ${SEX}\\b( \\w+){0,2} (on|during|while|with|pag|kung|kapag|habang|may)( \\w+){0,3} ${PERIOD}\\b`), 'sex-during-period'],
   [new RegExp(`\\b${LESS}\\b( \\w+){0,3} (period|periods|regla|mens|flow|dugo|bleeding)\\b(?! pain)|\\b(period|periods|regla|mens|flow)\\b( \\w+){0,4} (so |very |really |too |super |much |getting |ang |lang )?${LESS}\\b`), 'light-periods'],
   [new RegExp(`\\b(period|periods|regla|mens)\\b.*\\b(only|just|lang)\\b.*\\b(1|2|one|two|isang|dalawang|isa|dalawa) (days?|araw)\\b|\\b(1|2|one|two|isang|dalawang) (day|days|araw) (lang|only)\\b.*\\b(period|regla|mens)\\b`), 'light-periods'],
+  [/\b(bled|bleeding|dinugo|niregla)\b( \w+){0,3} (1|2|one|two|isang|dalawang) (day|days|araw)\b/, 'light-periods'],
   [/\b(1[0-7]|twelve|thirteen|fourteen|fifteen) (years old|yrs? old|and|na ako|taong gulang|yo)\b.*\b(period|regla|mens)\b/, 'first-period'],
   [/\b(twice|two times|2 times|2x|dalawang beses)\b.*\b(month|buwan|period|regla|niregla|nireregla|mens)\b/, 'irregular-periods'],
   [new RegExp(`\\b(ilang araw|gaano katagal|how (long|many days))\\b.*\\b(normal\\w*|dapat|usual\\w*|supposed|should)\\b.*\\b${PERIOD}\\b|\\bnormal\\b.*\\b${PERIOD}\\b.*\\b\\d+ (days|araw)\\b`), 'normal-cycle'],
