@@ -5,8 +5,8 @@
  * The shape mirrors the daily_log and intimacy_log tables in backend/schema.sql
  * so the web app, the phone app and the Python service read one model.
  */
+import { noPill, readPill, readTests, type PillRecord, type TestReminder } from './pill';
 import { announceSave } from './saved';
-
 
 // ---------- What a day can hold ----------
 export type LogKind = 'flow' | 'mood' | 'symptoms' | 'temp';
@@ -21,6 +21,7 @@ export const FLOW_OPTIONS: { value: FlowLevel; label: string }[] = [
 ];
 
 export const MOOD_OPTIONS = ['Calm', 'Happy', 'Energetic', 'Irritable', 'Anxious', 'Low', 'Tearful', 'Foggy'] as const;
+export const MAX_SYMPTOM = 30;
 export const SYMPTOM_OPTIONS = [
   'Cramps', 'Headache', 'Backache', 'Bloating', 'Tender breasts', 'Nausea',
   'Fatigue', 'Acne', 'Diarrhoea', 'Constipation', 'Dizziness', 'Food cravings',
@@ -48,6 +49,19 @@ export interface DayEntry {
 }
 
 export const emptyEntry = (): DayEntry => ({ moods: [], symptoms: [], note: '' });
+
+/** Symptoms in the person's own words, most recent first, so the next log can offer them again. */
+export function ownSymptoms(entries: Record<string, DayEntry>): string[] {
+  const known: readonly string[] = [...SYMPTOM_OPTIONS, 'Logged earlier'];   // the second is from early versions (migrate)
+  const all = Object.keys(entries).sort().reverse().flatMap((d) => entries[d].symptoms);
+  return [...new Set(all)].filter((s) => !known.includes(s)).slice(0, 12);
+}
+
+/** Tidies a typed symptom, and matches one already there: "cramps " is Cramps. '' when there is nothing in it. */
+export function cleanSymptom(typed: string, known: readonly string[]): string {
+  const s = typed.replace(/\s+/g, ' ').trim().slice(0, MAX_SYMPTOM).trim();
+  return known.find((k) => k.toLowerCase() === s.toLowerCase()) ?? s.charAt(0).toUpperCase() + s.slice(1);
+}
 
 /** Which chips should show as filled for this day. */
 export function loggedKinds(entry: DayEntry | undefined): LogKind[] {
@@ -119,13 +133,17 @@ export interface Tracking {
   /** YYYY-MM-DD -> intercourse logged that day. */
   intimacy: Record<string, IntimacyEntry>;
   ovulation: ConfirmedOvulation | null;
+  /** Their own pill reminder, and what they marked. */
+  pill: PillRecord;
+  /** Their own pregnancy-test reminders. */
+  tests: TestReminder[];
   reported: string[];
   dismissed: string[];
 }
 
 export const TRACKING_KEY = 'siklo-tracking';
 
-const empty = (): Tracking => ({ entries: {}, intimacy: {}, ovulation: null, reported: [], dismissed: [] });
+const empty = (): Tracking => ({ entries: {}, intimacy: {}, ovulation: null, pill: noPill(), tests: [], reported: [], dismissed: [] });
 
 function local(): Storage | null {
   try {
@@ -179,6 +197,8 @@ export function loadTracking(): Tracking {
       entries: readEntries(raw),
       intimacy: raw.intimacy && typeof raw.intimacy === 'object' ? raw.intimacy : {},
       ovulation: raw.ovulation ?? null,
+      pill: readPill(raw.pill),
+      tests: readTests(raw.tests),
       reported: Array.isArray(raw.reported) ? raw.reported : [],
       dismissed: Array.isArray(raw.dismissed) ? raw.dismissed : [],
     };

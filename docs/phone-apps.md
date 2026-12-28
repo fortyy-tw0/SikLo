@@ -63,7 +63,7 @@ screen can take a moment longer to appear in it.
    professional. Do this first.
 2. **Try the app lock and backup on real phones:** fingerprint or face, saving a
    backup to a few places, and restoring it on a second phone.
-3. **Try the reminders on real phones,** with the app closed and after a restart. Some
+3. **Try the reminders on real phones,** the daily pill first, with the app closed and after a restart. Some
    Android brands stop apps in the background and may hold them back.
 4. **Try the shared-calendar widget on real phones,** the morning after placing it too: it
    should change its words after midnight, and within some hours after the other person

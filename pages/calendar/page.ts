@@ -187,6 +187,9 @@ export default function mount(_signal: AbortSignal): void {
     if (cell.predictedPeriod) marks.push('Period expected');
     if (cell.ovulation) marks.push(cell.ovulationConfirmed ? 'Ovulation confirmed' : 'Ovulation estimated');
     else if (cell.fertile) marks.push('Fertile window');
+    const { pill, tests } = loadTracking();
+    if (pill.days[date]) marks.push(`Pill ${pill.days[date]}`);
+    if (tests.some((t) => t.date === date && !t.done)) marks.push('Pregnancy test planned');
     if (cell.logs.length) marks.push(`Logged: ${cell.logs.join(', ')}`);
     byId('sheetMarks').innerHTML = marks.map((m) => `<span>${esc(m)}</span>`).join('');
 

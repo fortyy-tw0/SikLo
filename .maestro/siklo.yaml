@@ -184,6 +184,38 @@ appId: ph.siklo.app
 - extendedWaitUntil: { visible: "Reminders say only.*", timeout: 15000 }
 - extendedWaitUntil: { visible: "Time", timeout: 15000 }
 - takeScreenshot: 20-a-reminders-on
+# A daily pill: nothing is suggested, so a time has to be entered. Only Android's clock window can be used by the driver.
+- scrollUntilVisible: { element: "Daily pill.*", direction: DOWN, centerElement: true }
+- waitForAnimationToEnd
+- tapOn: { text: "Daily pill.*", retryTapIfNoChange: true }
+- extendedWaitUntil: { visible: "Enter the time you already take it.*", timeout: 15000 }
+- waitForAnimationToEnd
+- tapOn: "Turn on"
+- extendedWaitUntil: { visible: "Choose the time you take it.*", timeout: 15000 }
+- takeScreenshot: 20-b-pill
+- runFlow:
+    when: { platform: Android }
+    commands:
+      - tapOn: { text: "Time", index: -1 }
+      - waitForAnimationToEnd
+      - takeScreenshot: 20-c-pill-clock
+      - tapOn: "(?i)set|ok"   # the clock opens at the time now, so the pill is due at once
+      - waitForAnimationToEnd
+      - tapOn: "Turn on"
+      - extendedWaitUntil: { notVisible: "Enter the time you already take it.*", timeout: 15000 }
+      - tapOn: "Today"
+      - extendedWaitUntil: { visible: "Mark the pill as taken", timeout: 15000 }
+      - waitForAnimationToEnd
+      - takeScreenshot: 20-d-pill-due
+      - tapOn: "Mark the pill as taken"
+      - extendedWaitUntil: { visible: "Marked as taken", timeout: 15000 }
+      - takeScreenshot: 20-e-pill-taken
+      - tapOn: "Profile"
+- runFlow:
+    when: { platform: iOS }
+    commands:
+      - tapOn: { point: "50%,8%" }   # the dimmed part above the sheet closes it
+- extendedWaitUntil: { notVisible: "Enter the time you already take it.*", timeout: 15000 }
 - scrollUntilVisible: { element: "Delete my data.*", direction: DOWN, centerElement: true }
 - tapOn: "Delete my data.*"
 - extendedWaitUntil: { visible: "Delete everything.*", timeout: 15000 }

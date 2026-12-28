@@ -483,7 +483,7 @@ const APP_HELP: Record<AppHelp, { text: string; next: string[] }> = {
   features: {
     text: 'SikLo keeps a private record of your cycle and helps you make sense of it. You can:\n' +
       '• Record period start and end dates\n• Log flow, mood, symptoms, pain and temperature, with a note\n' +
-      '• See an estimate of your next period, fertile window and phase\n• Look back month by month in Calendar\n' +
+      '• See an estimate of your next period, fertile window and phase\n• Look back month by month in Calendar\n• Set a reminder for a daily pill or a pregnancy test\n' +
       '• See patterns and things worth raising at a check-up in Insights\n' +
       '• Ask me about your records or menstrual health in general\n• Share your calendar with someone you trust\nEverything but sharing works offline, and your records stay on this device.',
     next: ['What patterns have you noticed?', 'How do I log a symptom?'],
@@ -513,7 +513,7 @@ const APP_HELP: Record<AppHelp, { text: string; next: string[] }> = {
     next: ['Who can see my data?'],
   },
   reminders: {
-    text: 'The SikLo phone app can remind you, if you turn it on in Profile, under “Reminders”: two days before your estimated period, once a day to check in, or both. The words on the screen never mention your period. The website cannot send reminders, but Today always shows how many days are left.',
+    text: 'The SikLo phone app can remind you, if you turn it on in Profile, under “Reminders”: two days before your estimated period, once a day to check in, for a daily pill at the time you enter, and for a pregnancy test on a day you choose. The words on the screen never mention any of these. The website cannot send reminders, but Today shows how many days are left and any pill or test that is due.',
     next: ['When is my next period?'],
   },
   change_record: {
