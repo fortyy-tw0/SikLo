@@ -260,8 +260,6 @@ and its plainer wording in `backend/another_way.md`, and running `npm run knowle
 
 ## Who made it
 
-We created SikLo together, as a team:
-
 - **Sofia** ([@fortyy-tw0](https://github.com/fortyy-tw0)) — backend
 - **Zhi** ([@suzhiboozi](https://github.com/suzhiboozi)) — backend
 - **dstinnee** ([@dstinnee](https://github.com/dstinnee)) — frontend
