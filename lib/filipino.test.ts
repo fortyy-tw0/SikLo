@@ -120,6 +120,13 @@ test('typed Filipino reaches app help and small talk', () => {
   assert.notEqual(next('ano pa').thread.article, 'cramps');
 });
 
+test('sharing is explained in English only, and the talk goes on in Filipino', () => {
+  const a = ask('paano ko i-share ang calendar ko sa jowa ko');
+  assert.match(a.text, /^Yes\. Go to Profile/);
+  assert.equal(a.english, undefined);
+  assert.equal(a.thread.lang, 'fil');
+});
+
 test('a topic asked about in Filipino is answered in Filipino, with what she logged', () => {
   const a = ask('Bakit sumasakit ang puson ko?');
   assert.equal(a.text, FILIPINO.cramps.text);
