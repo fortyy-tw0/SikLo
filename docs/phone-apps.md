@@ -93,11 +93,10 @@ screen can take a moment longer to appear in it.
    before answering. Both also need a privacy policy page and have extra rules for health apps.
 6. Release to a small test group first: Play internal testing and TestFlight.
 
-## 6. The language model on phones
+## 6. A language model
 
-The phone apps leave it out. Ask SikLo's answers do not need it. In a phone's web
-view a 1.1 GB model would be slow and could make the app close.
-
-If you want it later, run it with a native library such as llama.cpp, which can use
-the phone's graphics chip, and keep the checks in `lib/grounding.ts` between it and
-the reader. Treat that as its own project, for phones with 6 GB of memory or more.
+SikLo has none. Ask SikLo answers from the records and its own library, and the plainer
+wording of each topic is part of that library. An earlier version could download a 1.1 GB
+model that reworded answers; it was slow, did not run on phones, and was taken out in
+December 2026. If you try one again, use a native library such as llama.cpp and check
+what it writes before showing it.

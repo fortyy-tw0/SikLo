@@ -46,6 +46,8 @@ async function open(): Promise<void> {
     await app.guard();   // nothing is drawn until the app lock, if there is one, is open
   }
   if (!isNative()) void import('./webRecords').then((w) => w.start());
+  // Earlier versions could keep a 1.1 GB language model here, which nothing uses any more
+  if (!isNative()) void navigator.storage?.getDirectory?.().then((d) => d.removeEntry('cache', { recursive: true })).catch(() => undefined);
   void import('./shareSync').then((s) => s.keepInStep());
   const link = arrived();
   if (link) history.replaceState(null, '', '/');   // a link opens its calendar, whatever was open before

@@ -1,16 +1,17 @@
 // Ask SikLo: the on-device assistant. The answer engine (lib/assistant.ts) replies
-// at once from the person's own records and the health library. Where a model file
-// has been added, an answer can also be said another way (lib/localModel.ts).
+// at once from the person's own records and the health library, can say a topic another
+// way, and opens sharing when asked. All of it is part of the app.
 import { answerQuestion, MEDICAL_NOTE, SOURCE_LABEL, SUGGESTIONS, type Answer, type Basis, type Thread } from '@lib/assistant';
 import { estimateUnsuitable } from '@lib/context';
 import { buildCycleView, type CycleView } from '@lib/cycleView';
 import { byId, esc, todayIso } from '@lib/dom';
 import { ASSISTANT } from '@lib/features';
 import { BASIS_FIL, OWN_LOGS_FIL, SOURCE_LABEL_FIL } from '@lib/filipino';
-import { findSavedModel, mayReword, modelStatus, reword, startModel } from '@lib/localModel';
 import { buildMemory, type Memory } from '@lib/memory';
 import { redirect } from '@lib/router';
 import { HOTLINES } from '@lib/safety';
+import { openPerson, shareCalendar } from '@lib/shareSheets';
+import { people } from '@lib/shareStore';
 import { load } from '@lib/store';
 import { mountTabbar } from '@lib/tabbar';
 import { toast } from '@lib/toast';
@@ -74,7 +75,7 @@ export default function mount(signal: AbortSignal): void {
     return el;
   };
 
-  function addSikLo(answer: Answer, question = ''): void {
+  function addSikLo(answer: Answer): void {
     const fil = answer.lang === 'fil';
     const labels = answer.crisis ? '' : answer.basis.map((b) => `<span class="${b}">${(fil ? BASIS_FIL : BASIS)[b]}</span>`).join('');
     const el = make(`msg siklo${answer.crisis ? ' crisis' : ''}`,
@@ -83,59 +84,43 @@ export default function mount(signal: AbortSignal): void {
       + (answer.crisis ? `<div class="call">${HOTLINES.filter((h) => answer.text.includes(h.numbers[0])).map((h) => `<a href="tel:${h.numbers[0].replace(/-/g, '')}">${fil ? 'Tawagan ang' : 'Call'} ${esc(h.numbers[0])}</a>`).join('')}</div>` : '')
       + (answer.personal.length ? `<div class="mine"><b>${fil ? OWN_LOGS_FIL : 'From your own logs'}</b>${answer.personal.map((l) => `<p>${esc(l)}</p>`).join('')}</div>` : '')
       + (answer.sources.length ? `<p class="src">${esc(answer.sources.join(' · '))}. ${esc(fil ? SOURCE_LABEL_FIL : SOURCE_LABEL)}</p>` : ''));
-    if (question && mayReword(answer) && ['saved', 'ready', 'failed'].includes(modelStatus())) el.append(againButton(el, question, answer));
-    if (answer.english && !answer.crisis) el.append(englishButton(el, answer.text, answer.english));
+    if (answer.other) el.append(otherButton(el, answer.text, answer.other, AGAIN, 'Say it another way', 'Show the first answer'));
+    if (answer.english && !answer.crisis) el.append(otherButton(el, answer.text, answer.english, '', 'Read in English', 'Basahin sa Filipino', ['fil', 'en']));
+    if (answer.about.kind === 'app' && answer.about.what === 'sharing') el.append(sharing());
     add(el);
     if (answer.next.length && !answer.crisis) add(chips(answer.next));
   }
 
-  /** Swaps a Filipino answer with the same answer in English, and back. */
-  function englishButton(el: HTMLElement, filipino: string, english: string): HTMLElement {
+  /** Swaps an answer with the same answer in other words or another language, and back. */
+  function otherButton(el: HTMLElement, first: string, second: string, icon: string, toSecond: string, toFirst: string, langs = ['en', 'en']): HTMLElement {
     const b = document.createElement('button');
     b.className = 'again';
     b.type = 'button';
-    b.textContent = 'Read in English';
-    let shown: 'fil' | 'en' = 'fil';
+    let swapped = false;
+    const label = () => { b.innerHTML = `${swapped ? '' : icon}<span>${swapped ? toFirst : toSecond}</span>`; };
+    label();
     b.addEventListener('click', () => {
-      shown = shown === 'fil' ? 'en' : 'fil';
+      swapped = !swapped;
       const said = el.querySelector<HTMLElement>('.said')!;
-      said.textContent = shown === 'fil' ? filipino : english;
-      said.lang = shown;
-      b.textContent = shown === 'fil' ? 'Read in English' : 'Basahin sa Filipino';
+      said.textContent = swapped ? second : first;
+      said.lang = langs[Number(swapped)];
+      label();
     });
     return b;
   }
 
-  /** The full answer is already there; this offers it in other words. */
-  function againButton(el: HTMLElement, question: string, answer: Answer): HTMLElement {
-    const b = document.createElement('button');
-    b.className = 'again';
-    b.type = 'button';
-    b.innerHTML = `${AGAIN}<span>Say it another way</span>`;
-    b.addEventListener('click', async () => {
-      if (b.disabled) return;
-      b.disabled = true;
-      const say = (t: string) => { b.querySelector('span')!.textContent = t; };
-      say(modelStatus() === 'ready' ? 'Finding other words. This can take a minute.' : 'Starting the language model on this device');
-      const words = (await startModel()) ? (say('Finding other words. This can take a minute.'), await reword(question, answer, signal)) : null;
-      if (!el.isConnected) return;
-      if (!words) { say('Could not word it better, so the answer stays as it is'); return; }
-      const said = el.querySelector<HTMLElement>('.said')!;
-      const original = said.textContent!;
-      said.textContent = words;
-      b.disabled = false;
-      say('Show the original answer');
-      let showing = true;
-      const swap = (e: Event) => {
-        e.stopImmediatePropagation();
-        showing = !showing;
-        said.textContent = showing ? words : original;
-        say(showing ? 'Show the original answer' : 'Show the other wording');
-      };
-      b.addEventListener('click', swap, { capture: true });
-      scroll();
+  /** Opens the steps for sharing. Nothing is sent or stopped until the person confirms there. */
+  function sharing(): HTMLElement {
+    const el = make('acts', '<button class="btn" type="button">Share my calendar</button>'
+      + people().map((p) => `<button class="btn ghost" type="button" data-id="${esc(p.id)}">Change or stop sharing with ${esc(p.name)}</button>`).join(''));
+    el.addEventListener('click', (e) => {
+      const b = (e.target as Element).closest('button');
+      const p = people().find((x) => x.id === b?.dataset.id);
+      if (p) openPerson(p, () => undefined);
+      else if (b && !b.dataset.id) shareCalendar(() => undefined);
+      else if (b) toast('You no longer share with them');
     });
-    return b;
+    return el;
   }
 
   let busy = false;
@@ -159,7 +144,7 @@ export default function mount(signal: AbortSignal): void {
       await new Promise((r) => setTimeout(r, 320));
       dots.remove();
     }
-    addSikLo(answer, text);
+    addSikLo(answer);
     // A long answer is read from its first line, with the question above it
     const you = [...list.querySelectorAll<HTMLElement>('.msg.you')].at(-1)!;
     list.scrollTop = Math.min(list.scrollHeight, you.offsetTop - list.offsetTop - 12);
@@ -219,7 +204,6 @@ export default function mount(signal: AbortSignal): void {
     list.scrollTop = 0;
   }
   open();
-  void findSavedModel();
 
   byId('clearBtn').addEventListener('click', () => {
     stopSpeaking();

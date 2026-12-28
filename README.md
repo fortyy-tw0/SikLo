@@ -83,12 +83,9 @@ takes it into account. Sports, coding and the like get a short, polite no. When
 nothing has been logged, it says so instead of making something up. Chats are
 not saved.
 
-**Extra wording, if you want it.** On the website, on devices with enough
-memory, you can add a language model (Qwen3 1.7B, a 1.1 GB file) that runs on
-the device and can say an answer another way. It never answers by itself: its
-wording is checked against the original, and dropped if it adds a number, a
-claim or advice. Everything works without it. It is not offered on iPhone or in
-the Android app.
+**Says it another way.** If a health answer is hard to follow, tap "Say it another way", or
+just ask for simpler words. The plainer version is part of the app, so it works at once, on
+every phone and without a connection, with nothing to download.
 
 **Learns your patterns, without learning about you.** The more you log, the more
 of an answer comes from your own record: how long your cycles run, which
@@ -184,7 +181,7 @@ npm run app:android    # builds, then opens Android Studio
 npm run app:ios        # builds, then opens Xcode (Mac only)
 ```
 
-How the assistant was tested, and the model's details, are in
+How the assistant was tested is in
 `docs/assistant-report.md`. The full guide, from setup to the stores, is in `docs/phone-apps.md`. Run one of
 these again after changing anything in `pages/` or `lib/`. Each pull request and
 each code change on `main` also builds both apps on GitHub and uses them on an Android emulator in airplane
@@ -198,8 +195,7 @@ is explained in `docs/iphone-test.md`.
 ### What protects your records, and what does not
 
 - Records are not sent anywhere unless someone shares their calendar. The phone apps can
-  contact one address, the sharing service. The website can contact its own address and
-  the model download. The page itself refuses any other (`connect-src` in `lib/shell.html`).
+  contact one address, the sharing service, and the website only its own. The page itself refuses any other (`connect-src` in `lib/shell.html`).
 - A **shared calendar** is locked on the device with AES-256-GCM before it is sent. The key
   comes from a secret in the link, after the `#` that browsers never send, and a code told
   separately. The service (`api/share/[id].js`, a Vercel Function with an Upstash Redis
@@ -236,8 +232,8 @@ the vocabulary that decides whether a question is about periods at all, then
 compiles everything into a TypeScript file the browser carries with it. That is
 why the assistant works with no connection: Python does the work
 once, on a laptop, and ships the result. Adding to the library means adding a
-Markdown file in `backend/articles/`, its Filipino version in `backend/filipino.md`,
-and running `npm run knowledge`; see
+Markdown file in `backend/articles/`, its Filipino version in `backend/filipino.md`
+and its plainer wording in `backend/another_way.md`, and running `npm run knowledge`; see
 `backend/README.md`.
 
 ## Related branches

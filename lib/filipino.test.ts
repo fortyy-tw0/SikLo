@@ -122,7 +122,7 @@ test('typed Filipino reaches app help and small talk', () => {
 
 test('sharing is explained in English only, and the talk goes on in Filipino', () => {
   const a = ask('paano ko i-share ang calendar ko sa jowa ko');
-  assert.match(a.text, /^Yes\. Go to Profile/);
+  assert.match(a.text, /^You can share your calendar/);
   assert.equal(a.english, undefined);
   assert.equal(a.thread.lang, 'fil');
 });
@@ -133,7 +133,7 @@ test('a topic asked about in Filipino is answered in Filipino, with what she log
   assert.deepEqual(a.sources, ['Sakit ng puson']);
   assert.match(a.personal.join(' '), /Na-log mo ang cramps nang 3 araw, sa 2 cycle/);
   assert.match(ask('may dugo pagkatapos makipagtalik').text, /dapat ipatingin sa doktor/);
-  assert.equal(a.reword, false);
+  assert.equal(a.other, undefined);
   for (const [q, id] of [['bakit ang tagal ng regla ko ngayon', 'heavy-bleeding'], ['okay lang ba uminom ng kape', 'caffeine-alcohol'], ['tinatamad ako lagi pag may regla', 'fatigue']])
     assert.equal(ask(q).thread.article, id, q);
 });

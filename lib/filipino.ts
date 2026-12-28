@@ -448,7 +448,7 @@ export function inFilipino(answer: Answer, ctx: AnswerContext): Answer {
     sources: about.kind === 'topic' || about.kind === 'said' ? [FILIPINO[about.id].title] : answer.sources,
     personal: about.kind === 'topic' ? ownLines(about.asked, answer.thread.subject, ctx) : [],
     next: answer.next.map((q) => QUESTIONS[q] ?? q),
-    reword: false,   // the on-device model writes English only
+    other: undefined,   // the plainer words are in English only
     thread: { ...answer.thread, lang: 'fil' },
   };
 }

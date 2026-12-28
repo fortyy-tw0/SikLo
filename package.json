@@ -19,8 +19,6 @@
     "@capacitor/cli": "9.2.1",
     "@fontsource-variable/plus-jakarta-sans": "6.0.0",
     "@types/node": "26.1.2",
-    "@wllama/wllama": "4.1.0",
-    "@wllama/wllama-compat": "4.1.0",
     "esbuild": "0.28.2",
     "typescript": "6.0.3"
   },

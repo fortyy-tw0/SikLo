@@ -1,7 +1,7 @@
 /**
  * Working out what a message is asking for, before anything tries to answer it.
  *
- * Plain rules rather than the language model: they are instant, they behave the
+ * Plain rules rather than a language model: they are instant, they behave the
  * same on every phone, and each one can be checked in intents.test.ts.
  *
  *   social     hello, thanks, how are you
@@ -140,7 +140,7 @@ const APP: [AppHelp, RegExp][] = [
   ['features', /\b(ano|anong|anu)\b.*\b(kaya|magagawa|nagagawa|ginagawa|puwedeng gawin|pwedeng gawin|silbi)\b.*\b(mo|mong|app|siklo)\b|\b(paano|pano) (ito )?(gamitin|gumagana)( \w+){0,2} (app|siklo|ito)\b/],
   ['prediction_vs_record', /\b(difference|different) between\b.*\b(predict\w*|estimat\w*|expected)\b|\b(predict\w*|estimat\w*)\b.*\b(vs|versus|or) (a )?(record\w*|confirm\w*|log\w*|actual|real)\b/],
   ['encryption', /\bencrypt\w*\b|\bpassword\b|\b(face id|fingerprint|app lock|passcode)\b/],
-  ['sharing', /\b(share|show|send|give)\b( \w+){0,3} (my )?(calendar|cycle|period dates?|dates)\b.*\b(with|to|partner|girlfriend|boyfriend|wife|husband|friend|mom|mother|someone)\b|\b(share|sharing) (my |the |a )?(calendar|cycle)\b|\b(partner|girlfriend|boyfriend|wife|husband) (see|view|get|have) my (calendar|cycle|dates)\b|\b(i[ -]?share|ibahagi|mag[ -]?share)\b.*\b(calendar|kalendaryo|cycle|petsa)\b/],
+  ['sharing', /\bstop sharing\b|\b(share|show|send|give)\b( \w+){0,3} (my )?(calendar|cycle|period dates?|dates)\b.*\b(with|to|partner|girlfriend|boyfriend|wife|husband|friend|mom|mother|someone)\b|\b(share|sharing) (my |the |a )?(calendar|cycle)\b|\b(partner|girlfriend|boyfriend|wife|husband) (see|view|get|have) my (calendar|cycle|dates)\b|\b(i[ -]?share|ibahagi|mag[ -]?share)\b.*\b(calendar|kalendaryo|cycle|petsa)\b/],
   ['privacy', /\b(privacy|private|who can see|where is my (data|information)|(is|are) my (data|information|logs?|records?) (safe|secure|private|stored|shared|uploaded|sent)|(do|does) (you|siklo|this app|the app|it) (share|sell|send|upload|store|keep)|server|account)\b/],
   ['offline', /\b(offline|internet|airplane mode|wi-?fi|no signal|without (load|data))\b/],
   ['delete', /\b(delete|erase|wipe|remove)\b.*\b(data|everything|logs?|records?|profile|history|account|entry|entries|period)\b/],
