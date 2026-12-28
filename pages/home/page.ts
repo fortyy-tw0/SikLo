@@ -10,6 +10,7 @@ import { openLogSheet } from '@lib/logSheet';
 import { endPeriod, openPeriod, startPeriod, startProblem, todayAction } from '@lib/periodActions';
 import { addSheet, closeSheet as closeAnySheet, openSheet as showSheet } from '@lib/sheet';
 import { load, savedName, savePeriods } from '@lib/store';
+import { isNative } from '@lib/native';
 import { mountTabbar } from '@lib/tabbar';
 import { toast } from '@lib/toast';
 import { describeEntry, LOG_KINDS, loadTracking, loggedKinds, saveTracking, type LogKind, type OvulationSign } from '@lib/tracking';
@@ -17,7 +18,7 @@ import type { Period } from '@lib/types';
 import { navigate, redirect } from '@lib/router';
 
 /** Called by the router each time this screen is shown. */
-export default function mount(_signal: AbortSignal): void {
+export default function mount(signal: AbortSignal): void {
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const today = todayIso();
 
@@ -387,6 +388,15 @@ export default function mount(_signal: AbortSignal): void {
       btn.textContent = action === 'end' ? 'My period ended' : 'My period started';
     };
     render();
+
+    // On an iPhone, a website's records can be deleted; the phone apps' cannot
+    if (!isNative()) {
+      void import('@lib/webRecords').then(async (w) => {
+        if (w.seenSteps() || !await w.shouldMove() || signal.aborted) return;
+        byId('keepTip').hidden = false;
+        byId('keepTip').addEventListener('click', () => { byId('keepTip').hidden = true; w.showHomeScreenSteps(); });
+      });
+    }
 
     // Starting and ending a period
     const savePeriodList = (list: Period[], said: string) => {

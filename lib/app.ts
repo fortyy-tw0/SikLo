@@ -42,6 +42,7 @@ async function open(): Promise<void> {
     app.start();
     await app.guard();   // nothing is drawn until the app lock, if there is one, is open
   }
+  if (!isNative()) void import('./webRecords').then((w) => w.start());
   start(load() ? 'home' : 'index');
 }
 void open();

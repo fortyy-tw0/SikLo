@@ -7,6 +7,7 @@
  * Nothing here makes a network request. This storage is not encrypted by SikLo,
  * in the browser or in the phone apps; it relies on the device's own protection.
  */
+import { REMINDERS_KEY } from './reminders';
 import { announceSave } from './saved';
 import { TRACKING_KEY } from './tracking';
 import type { Draft, OnboardingPayload, Period, Profile, SavedProfile } from './types';
@@ -114,6 +115,7 @@ export function savePeriods(periods: readonly Period[]): SavedProfile | null {
 export function wipe(): void {
   storage('local')?.removeItem(SAVED_KEY);
   storage('local')?.removeItem(TRACKING_KEY);
+  storage('local')?.removeItem(REMINDERS_KEY);
   storage('session')?.removeItem(DRAFT_KEY);
   announceSave();
 }

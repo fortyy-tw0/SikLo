@@ -320,3 +320,7 @@ html.shut #app,html.shut .toast{opacity:0!important}
 .padask .btn + .btn{margin-top:8px}
 :focus-visible{outline:2px solid var(--purple-500);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.sheet,.sheet.show,.scrim{transition:none}}
+.sheet .steps{margin:14px 0 4px;padding-left:22px;font-size:14.5px;line-height:1.5;color:var(--body)}
+.sheet .steps li + li{margin-top:9px}
+.tip{display:block;width:100%;text-align:left;font-size:13.5px;line-height:1.5;color:var(--body);background:var(--purple-100);border-radius:16px;padding:12px 16px}
+.tip[hidden]{display:none}

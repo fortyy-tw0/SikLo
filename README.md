@@ -141,7 +141,7 @@ npm install
 npm run dev            # http://localhost:8000
 npm run build          # production build into dist/
 npm run typecheck      # strict TypeScript
-npm test               # 196 checks: prediction, calendar, insights, safety, assistant, patterns
+npm test               # 234 checks: prediction, calendar, insights, safety, assistant, patterns
 npm run knowledge      # rebuild the health library (Python 3 + SQLite)
 npm run knowledge:test # 65 checks on the library and the topic rules
 ```
@@ -178,10 +178,15 @@ mode and on an iPhone simulator (`.github/workflows/simulators.yml`, steps in
   or face if wanted. It asks on opening and after a minute away, and makes people
   wait after five wrong codes. It keeps people out of the app; it does not encrypt
   what is stored. A forgotten code cannot be recovered, only erased with the records.
-- The phone apps can save an **encrypted backup file** where the person chooses, and
-  restore it with its password (AES-256-GCM, key from PBKDF2-SHA-256 with 600,000
-  rounds). SikLo uploads nothing and cannot recover a lost password. The website has
-  neither the lock nor the backup.
+- The website and the phone apps can make an **encrypted backup file** and restore it
+  with its password (AES-256-GCM, key from PBKDF2-SHA-256 with 600,000 rounds). SikLo
+  uploads nothing and cannot recover a lost password. A file from one opens in the other.
+- **Safari deletes a website's records** after seven days of Safari use without a visit.
+  SikLo asks the browser to keep them, and on an iPhone shows how to add it to the Home
+  Screen, which is not affected. The Home Screen copy keeps its own records.
+- The phone apps can send two **reminders**, both off until turned on: before the
+  estimated period, and a daily check-in. The phone itself schedules them, so nothing
+  leaves the device, and their words never mention periods.
 - Without a backup file, losing the device loses the records. Android leaves them
   out of cloud backups; an iPhone backup includes them.
 - The library has 103 topics and **none has been medically reviewed yet**. That

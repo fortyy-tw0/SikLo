@@ -56,10 +56,25 @@ export default function mount(signal: AbortSignal): void {
   byId('editDates').addEventListener('click', () => goTo('dates', 'forward'));
   byId('editSetup').addEventListener('click', () => goTo('name', 'forward'));
 
-  // ---------- Lock and backup (phone apps) ----------
+  // ---------- Lock (phone apps) and backup ----------
   if (isNative()) {
     void import('@lib/protect').then((p) => p.mountProtection(signal));
+    void import('@lib/nativeReminders').then((r) => { if (!signal.aborted) r.mountReminders(signal); });
     byId('backupNote').textContent = 'SikLo makes no backup by itself. Without a backup file, removing the app, clearing its data or losing this phone loses your records.';
+  }
+  if (!isNative()) {
+    void import('@lib/webRecords').then(async (w) => {
+      if (signal.aborted) return;
+      byId('protectTitle').textContent = 'Backup';
+      byId('lockBtn').hidden = true;
+      byId('protect').hidden = false;
+      byId('backupBtn').addEventListener('click', w.backUp);
+      byId('restoreBtn').addEventListener('click', w.restoreBackup);
+      if (await w.shouldMove() && !signal.aborted) {
+        byId('moveBtn').hidden = false;
+        byId('moveBtn').addEventListener('click', w.showHomeScreenSteps);
+      }
+    });
   }
   if (platform() === 'ios') {
     byId('backupNote').textContent += ' If this iPhone is backed up to iCloud or a computer, that backup includes your SikLo records.';
@@ -130,9 +145,10 @@ export default function mount(signal: AbortSignal): void {
 
   // ---------- Delete ----------
   byId('wipeBtn').addEventListener('click', async () => {
-    if (!await confirmSheet({ title: 'Delete everything?', body: `Your setup answers, period dates and daily logs are removed from this device. This cannot be undone.${isNative() ? ' The app lock is turned off too. Backup files you saved elsewhere are not touched.' : ' There is no copy.'}`, yes: 'Delete my data', no: 'Keep my data' })) return;
+    if (!await confirmSheet({ title: 'Delete everything?', body: `Your setup answers, period dates and daily logs are removed from this device. This cannot be undone.${isNative() ? ' The app lock is turned off too. Backup files you saved elsewhere are not touched.' : ' Backup files you saved elsewhere are not touched.'}`, yes: 'Delete my data', no: 'Keep my data' })) return;
     wipe();
     if (isNative()) void import('@lib/protect').then((p) => p.unprotect()).catch(() => undefined);
+    if (isNative()) void import('@lib/nativeReminders').then((r) => r.refresh());
     goTo('index', 'back');
   });
 }

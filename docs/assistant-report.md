@@ -104,7 +104,10 @@ outside the app, and no conversation was saved.
 
 - Records are not encrypted by SikLo. The phone apps now have an optional app lock,
   which does not change that. The website has none.
-- Only the phone apps can make a backup file. The website has no backup or export.
+- Nothing is backed up unless the person makes a backup file, on the website or in the
+  phone apps.
+- Safari can delete the website's records after seven days of use without a visit. SikLo
+  asks it not to, and shows iPhone users how to add SikLo to the Home Screen.
 - An iPhone backup includes the records. Android backups do not.
 - Emergency words are checked in English, Filipino and Taglish, but no native speaker
   or clinician has reviewed the lists.

@@ -151,7 +151,7 @@ appId: ph.siklo.app
     commands:
       - tapOn: "(?i)save"
 # Any of these means the window has closed and the profile is back
-- extendedWaitUntil: { visible: "Backup saved.*|App lock.*", timeout: 30000 }
+- extendedWaitUntil: { visible: "Backup saved.*|App lock.*|Reminders say only.*", timeout: 30000 }
 - stopApp
 - launchApp
 - extendedWaitUntil: { visible: "Enter your SikLo code", timeout: 60000 }
@@ -172,6 +172,18 @@ appId: ph.siklo.app
 - tapOn: "7"
 - extendedWaitUntil: { visible: "Day 2 of your period.*", timeout: 15000 }
 - tapOn: "Profile"
+# Reminders: off until turned on, then the phone keeps them
+- scrollUntilVisible: { element: "Daily check-in.*", direction: DOWN, centerElement: true }
+- tapOn: "Daily check-in.*"
+# On an iPhone the driver answers the permission question itself. Tapping "Allow" as well lands on the row behind it,
+# which turns the reminder off again.
+- runFlow:
+    when: { platform: Android }
+    commands:
+      - tapOn: { text: "Allow", optional: true }
+- extendedWaitUntil: { visible: "Reminders say only.*", timeout: 15000 }
+- extendedWaitUntil: { visible: "Time", timeout: 15000 }
+- takeScreenshot: 20-a-reminders-on
 - scrollUntilVisible: { element: "Delete my data.*", direction: DOWN, centerElement: true }
 - tapOn: "Delete my data.*"
 - extendedWaitUntil: { visible: "Delete everything.*", timeout: 15000 }

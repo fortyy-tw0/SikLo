@@ -502,11 +502,11 @@ const APP_HELP: Record<AppHelp, { text: string; next: string[] }> = {
     next: ['Who can see my data?'],
   },
   export: {
-    text: 'SikLo has no cloud backup, so your records live only on this device unless you make a copy. In the phone app, go to Profile, then “Back up records”: it saves an encrypted file where you choose, and “Restore a backup” reads it again. The website has no backup. For a check-up, Insights gathers your cycle lengths and the things worth raising, and you can show that screen.',
+    text: 'SikLo has no cloud backup, so your records live only on this device unless you make a copy. Go to Profile, then “Back up records”: it makes an encrypted file with a password you choose, and “Restore a backup” reads it again, on the website or in the phone app. For a check-up, Insights gathers your cycle lengths and the things worth raising, and you can show that screen.',
     next: ['How do I prepare for a check-up?'],
   },
   reminders: {
-    text: 'SikLo does not send reminders or notifications yet. Today shows how many days are left until your estimated period whenever you open it.',
+    text: 'The SikLo phone app can remind you, if you turn it on in Profile, under “Reminders”: two days before your estimated period, once a day to check in, or both. The words on the screen never mention your period. The website cannot send reminders, but Today always shows how many days are left.',
     next: ['When is my next period?'],
   },
   change_record: {
