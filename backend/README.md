@@ -68,13 +68,14 @@ schema.sql               Tables: article, article_fts (full-text), topic_term,
                          daily_log, intimacy_log, learned_pattern
 articles/*.md            The library, one topic per file. Edit these.
 filipino.md              The same topics in Filipino. Edit both together; the build compares them.
+another_way.md           The same topics in plainer words, for "Say it another way". Edit it together too.
 siklo_knowledge/
   articles.py            Reading the files, the rules, loading into SQLite
   vocabulary.py          The on-topic term list and the topic gate
   search.py              Scoring a question against the library (reference)
   export.py              Writing lib/library/articles.ts for the web app
   build.py               The command above
-tests/                   65 checks over the rules, the gate and the export
+tests/                   70 checks over the rules, the gate and the export
 ```
 
 The same schema is used by the FastAPI service on the `backend` branch, so the

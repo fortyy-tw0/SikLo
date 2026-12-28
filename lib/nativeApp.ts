@@ -7,6 +7,7 @@
  *    the device, and deleting reaches both.
  *  - Lock: asks for the code before the first screen and after time away (protect.ts).
  *  - Reminders: kept in step with the records (nativeReminders.ts).
+ *  - Widget: shows a calendar someone shared with this phone (nativeShare.ts).
  *  - Back: closes an open sheet, then goes to the previous screen, then leaves.
  *  - Status bar: dark or light text to match the theme.
  */
@@ -14,6 +15,7 @@ import { App } from '@capacitor/app';
 import { SystemBars, SystemBarsStyle, registerPlugin } from '@capacitor/core';
 import { platform } from './native';
 import { keepReminders } from './nativeReminders';
+import { keepWidget } from './nativeShare';
 import { keepCopy } from './nativeStore';
 import { backOnLock, watchAway } from './protect';
 import { atRoot } from './router';
@@ -37,6 +39,7 @@ export function start(): void {
   keepCopy();
   watchAway();
   keepReminders();
+  keepWidget();
 
   void matchBars();
   new MutationObserver(() => void matchBars()).observe(document.documentElement, { attributeFilter: ['data-theme'] });

@@ -210,7 +210,7 @@ export function relevantPatterns(memory: Memory, question: string, limit = 2): P
   return scored.filter((s) => s.score > 0).sort((a, b) => b.score - a.score).slice(0, limit).map((s) => s.pattern);
 }
 
-/** A compact line of her own numbers, for the language model to work from. */
+/** A compact line of her own numbers. */
 export function memoryFacts(memory: Memory, view: CycleView | null): string | undefined {
   const bits: string[] = [];
   if (view) {

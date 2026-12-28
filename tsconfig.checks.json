@@ -7,7 +7,8 @@
   },
   "include": [
     "lib",
-    "pages"
+    "pages",
+    "share-service"
   ],
   "exclude": []
 }

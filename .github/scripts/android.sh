@@ -22,6 +22,22 @@ if [ $RESULT != 0 ] && ! find out/debug -name '01-welcome.png' | grep -q .; then
   echo 'The screen driver did not start. Trying once more.'
   (cd out && maestro test --debug-output debug "$ROOT/.maestro/siklo.yaml"); RESULT=$?
 fi
+if [ $RESULT = 0 ]; then
+  # Still in airplane mode: this only reaches the sharing service on this computer
+  adb reverse tcp:8787 tcp:8787
+  node share-service/local.mjs > out/service.txt & SERVICE=$!
+  sleep 2
+  node .github/scripts/shared-calendar.mjs start > out/link.txt && . out/link.txt &&
+  (cd out && maestro test --debug-output debug -e LINK="$LINK" -e CODE="$CODE" "$ROOT/.maestro/sharing.yaml") &&
+  node .github/scripts/shared-calendar.mjs change &&
+  # What Android sends the widget after midnight. Only the system or root can.
+  adb root && sleep 3 && adb wait-for-device && adb reverse tcp:8787 tcp:8787 &&
+  adb shell am broadcast -n ph.siklo.app/.PartnerWidget -a ph.siklo.app.NEW_DAY &&
+  (cd out && maestro test --debug-output debug "$ROOT/.maestro/sharing-changed.yaml") &&
+  node .github/scripts/shared-calendar.mjs stop &&
+  (cd out && maestro test --debug-output debug "$ROOT/.maestro/sharing-stopped.yaml"); RESULT=$?
+  kill $SERVICE
+fi
 adb exec-out screencap -p > out/last-screen.png
 [ $RESULT = 0 ] || maestro hierarchy 2>/dev/null | grep -oE '"(text|accessibilityText|hintText)" : "[^"]+"' | sort -u > out/on-screen.txt
 if adb logcat -d -v brief | grep -E 'ANR in ph\.siklo\.app|Process: ph\.siklo\.app'; then

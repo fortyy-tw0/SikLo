@@ -1,0 +1,12 @@
+# The other person stopped sharing: the calendar and the widget's words go by themselves.
+appId: ph.siklo.app
+---
+- launchApp
+- extendedWaitUntil: { visible: "Profile", timeout: 60000 }
+- extendedWaitUntil: { notVisible: ".*Period in about 5 days.*", timeout: 30000 }
+- runFlow:
+    when: { platform: Android }
+    commands:
+      - pressKey: Home
+      - extendedWaitUntil: { visible: "No calendar here yet", timeout: 20000 }
+      - takeScreenshot: 40-widget-stopped

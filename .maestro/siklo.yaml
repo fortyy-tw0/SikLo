@@ -228,6 +228,21 @@ appId: ph.siklo.app
     when: { platform: iOS }
     commands:
       - tapOn: { text: "Open", optional: true }
+# iOS sometimes opens the window on "Recents", which is empty. Its Browse tab
+# leads to the folder, or to the list of places with the folder in it.
+- runFlow:
+    when: { platform: iOS, notVisible: "Open your backup" }
+    commands:
+      - tapOn: { point: "71%,94%" }
+      - waitForAnimationToEnd
+      - takeScreenshot: 22c-browse
+      - tapOn: { point: "18%,28%" }
+      - waitForAnimationToEnd
+      - runFlow:
+          when: { notVisible: "Open your backup" }
+          commands:
+            - takeScreenshot: 22d-folder
+            - tapOn: { point: "18%,28%" }
 - extendedWaitUntil: { visible: "Open your backup", timeout: 30000 }
 - waitForAnimationToEnd
 - tapOn: "Password"

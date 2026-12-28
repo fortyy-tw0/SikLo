@@ -15,6 +15,27 @@ xcrun simctl install "$ID" build/ios/Build/Products/Debug-iphonesimulator/App.ap
 xcrun simctl launch "$ID" ph.siklo.app; sleep 30
 export MAESTRO_DRIVER_STARTUP_TIMEOUT=180000
 (cd out && maestro --device "$ID" test --debug-output debug "$ROOT/.maestro/siklo.yaml"); RESULT=$?
+if [ $RESULT = 0 ]; then
+  # What the widget has, in the folder it shares with the app
+  GROUP=$(xcrun simctl get_app_container "$ID" ph.siklo.app group.ph.siklo.app)
+  widget() {
+    [ -f "$GROUP/widget.json" ] && python3 -c 'import json,sys; print((json.load(open(sys.argv[1])).get("plan") or {"days":[{"t":"nothing"}]})["days"][0]["t"])' "$GROUP/widget.json" || echo nothing
+  }
+  expect() { sleep 2; echo "The widget has: $(widget)" | tee -a out/widget.txt; [ "$(widget)" = "$1" ]; }
+  node share-service/local.mjs > out/service.txt & SERVICE=$!
+  sleep 2
+  node .github/scripts/shared-calendar.mjs start > out/link.txt && . out/link.txt &&
+  (cd out && maestro --device "$ID" test --debug-output debug -e LINK="$LINK" -e CODE="$CODE" "$ROOT/.maestro/sharing.yaml") &&
+  expect 'Period in about 10 days' &&
+  node .github/scripts/shared-calendar.mjs change &&
+  (cd out && maestro --device "$ID" test --debug-output debug "$ROOT/.maestro/sharing-changed.yaml") &&
+  expect 'Period in about 5 days' &&
+  xcrun simctl io "$ID" screenshot out/39b-iphone.png &&
+  node .github/scripts/shared-calendar.mjs stop &&
+  (cd out && maestro --device "$ID" test --debug-output debug "$ROOT/.maestro/sharing-stopped.yaml") &&
+  expect nothing; RESULT=$?
+  kill $SERVICE
+fi
 xcrun simctl io "$ID" screenshot out/last-screen.png
 [ $RESULT = 0 ] || maestro --device "$ID" hierarchy 2>/dev/null | grep -oE '"(text|accessibilityText|hintText)" : "[^"]+"' | sort -u > out/on-screen.txt
 exit $RESULT

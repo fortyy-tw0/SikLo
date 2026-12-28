@@ -17,8 +17,8 @@ const MOST_ROUNDS = 5_000_000;                    // a file asking for more woul
 export const MOST_BYTES = 50_000_000;
 export const MIN_PASSWORD = 8;
 
-/** What goes in: the setup answers with period dates, and the daily logs. */
-export interface Records { profile: SavedProfile; tracking: Record<string, unknown> | null }
+/** What goes in: the setup answers with period dates, the daily logs, and who the calendar is shared with (checked in shareStore.ts). */
+export interface Records { profile: SavedProfile; tracking: Record<string, unknown> | null; sharing?: unknown }
 export interface Backup extends Records { made: string }
 
 export type BackupProblem = 'not_backup' | 'newer' | 'password' | 'records';

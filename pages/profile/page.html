@@ -10,7 +10,7 @@
   h2{font-size:17px;font-weight:800;letter-spacing:-.2px;margin:26px 0 11px}
   .group{overflow:hidden}
   .rowbtn{display:flex;align-items:center;gap:13px;width:100%;min-height:60px;padding:10px 16px;text-align:left}
-  .rowbtn + .rowbtn,.hist li + li{border-top:1px solid var(--line)}
+  .rowbtn + .rowbtn,#people:not(:empty) + .rowbtn,.hist li + li{border-top:1px solid var(--line)}
   .rowbtn .ic{flex:none;width:36px;height:36px;border-radius:12px;background:var(--purple-100);color:var(--purple-700);display:grid;place-items:center}
   .rowbtn .ic svg{width:19px;height:19px}
   .rowbtn b{display:block;font-size:15px;font-weight:700}
@@ -27,8 +27,6 @@
   .hist li span i{width:9px;height:9px;border-radius:50%;background:var(--period)}
   .hist li em{font-style:normal;font-weight:500;color:var(--muted);font-size:13.5px}
   .hist .empty{color:var(--muted);font-weight:500}
-  .bar{height:6px;border-radius:99px;background:var(--purple-100);overflow:hidden;margin-top:8px}
-  .bar i{display:block;height:100%;background:var(--button)}
   .facts{padding:16px 18px;font-size:14px;line-height:1.55;color:var(--body)}
   .facts p + p{margin-top:9px}
   .saved{font-size:13px;color:var(--muted);text-align:center;margin-top:18px}
@@ -50,7 +48,13 @@
     <button class="rowbtn" type="button" id="editDates"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></span><span class="grow"><b>Add or edit dates</b></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
     <button class="rowbtn" type="button" id="editSetup"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M5 20c1.2-3.5 4-5 7-5s5.8 1.5 7 5"/></svg></span><span class="grow"><b>Change setup answers</b></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
     <button class="rowbtn" type="button" id="themeBtn"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></span><span class="grow"><b>Appearance</b></span><span class="state" id="themeState"></span></button>
-    <button class="rowbtn" type="button" id="modelBtn"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.3a7.7 7.7 0 0 1-11.2 6.9L4.5 19.5l1.4-4.3a7.7 7.7 0 1 1 14.6-3.9z"/></svg></span><span class="grow" id="modelText"></span><span class="state" id="modelState"></span></button>
+  </section>
+
+  <h2>Sharing</h2>
+  <section class="card group">
+    <div id="people"></div>
+    <button class="rowbtn" type="button" id="shareBtn"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.3"/><path d="M3.5 19c.9-3 3-4.4 5.5-4.4s4.6 1.4 5.5 4.4M18.5 8v6M15.5 11h6"/></svg></span><span class="grow"><b>Share my calendar</b><small>With a partner or someone else you trust</small></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+    <button class="rowbtn" type="button" id="sharedBtn"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></span><span class="grow"><b id="sharedTitle">Open a shared calendar</b><small id="sharedSmall">From someone who sent you a link</small></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
   </section>
 
   <!-- Filled by lib/protect.ts in the phone apps and lib/webRecords.ts on the website, which has no lock -->
@@ -79,7 +83,7 @@
 
   <h2>Privacy</h2>
   <section class="card facts">
-    <p>There is no account. Your dates, logs and questions are not sent anywhere.</p>
+    <p>There is no account. Your dates, logs and questions stay on this device. If you share your calendar, only what you chose is sent, locked so that SikLo’s sharing service cannot read it.</p>
     <p id="lockNote">Your data is not locked with a password inside SikLo, so anyone who can unlock this device and open the app can read it. Use a screen lock.</p>
     <p id="backupNote">SikLo makes no backup by itself. Clearing this browser’s data deletes your records, so keep a backup file somewhere else.</p>
   </section>

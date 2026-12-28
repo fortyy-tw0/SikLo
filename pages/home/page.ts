@@ -9,6 +9,9 @@ import { greetingForThisVisit, withName } from '@lib/greeting';
 import { openLogSheet } from '@lib/logSheet';
 import { endPeriod, openPeriod, startPeriod, startProblem, todayAction } from '@lib/periodActions';
 import { addSheet, closeSheet as closeAnySheet, openSheet as showSheet } from '@lib/sheet';
+import { received } from '@lib/shareStore';
+import { whenChanged } from '@lib/shareSync';
+import { statusOn } from '@lib/shareWords';
 import { load, savedName, savePeriods } from '@lib/store';
 import { isNative } from '@lib/native';
 import { mountTabbar } from '@lib/tabbar';
@@ -365,6 +368,16 @@ export default function mount(signal: AbortSignal): void {
     let view: CycleView | null = null;
 
     let periods: Period[] = [...saved.periods];
+    // A calendar someone shared with this person
+    const renderShared = () => {
+      const theirs = received()[0]?.shared;
+      byId('sharedTip').hidden = !theirs;
+      if (theirs) byId('sharedTip').innerHTML = `<b>${esc(theirs.from)}:</b> ${esc(statusOn(theirs, today).title)}. <u>See calendar</u>`;
+    };
+    renderShared();
+    whenChanged(signal, renderShared);
+    byId('sharedTip').addEventListener('click', () => navigate('shared', 'forward'));
+
     const render = () => {
       view = buildCycleView(periods, today, loadTracking().ovulation, { estimate: !estimateUnsuitable(saved.profile.life_stage) });
       byId('empty').hidden = !!view;

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { groundedReply, refusal, sentences, wholeSentences } from './grounding';
+import { refusal, sentences } from './grounding';
 
 const CRAMPS = [
   'Cramps are a dull or throbbing pain in the lower belly, often starting just before or with the period and easing after one to three days.',
@@ -54,25 +54,6 @@ test('a denial the notes do not make is refused', () => {
 test('speaking as though the cycle were its own, or about the task, is refused', () => {
   assert.equal(why('I experience cramps in the lower belly before my period, and heat helps.', CRAMPS), 'off_task');
   assert.equal(why('The notes say the uterus tightens to shed its lining, which causes pain.', CRAMPS), 'off_task');
-});
-
-test('advice to see someone is put back when the model drops it', () => {
-  const out = groundedReply('Cramps happen because the uterus tightens to shed its lining. Heat, gentle movement and rest help many people.', 'why cramps', CRAMPS)!;
-  assert.match(out, /healthcare professional can look into it\.$/);
-});
-
-test('urgent advice softened to an ordinary visit is put back word for word', () => {
-  const notes = ['Headaches often come from tension or too little sleep.', 'Rest and drinking water can help.',
-    'Get urgent care for a sudden, very severe headache, or one with vision changes or fever.'];
-  const out = groundedReply('Headaches often come from tension or too little sleep. If a headache is sudden or severe, see a doctor.', 'headache', notes)!;
-  assert.match(out, /Get urgent care for a sudden, very severe headache/);
-});
-
-test('hidden reasoning and half sentences never reach the screen', () => {
-  const out = groundedReply('<think>hmm</think>The uterus tightens to shed its lining, which is why cramps happen. A healthcare professional can look into pain that stops you from wor', 'why cramps', CRAMPS)!;
-  assert.doesNotMatch(out, /think|hmm|wor$/);
-  assert.equal(wholeSentences('No finished sentence here'), undefined);
-  assert.equal(groundedReply(undefined, 'q', CRAMPS), null);
 });
 
 test('sentences keep decimals and lists whole', () => {

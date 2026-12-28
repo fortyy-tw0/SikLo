@@ -8,6 +8,7 @@ import { byId, esc, todayIso } from '@lib/dom';
 import { openLogSheet } from '@lib/logSheet';
 import { endPeriod, startPeriod, startProblem, START_PROBLEM_TEXT, STILL_GOING_DAYS } from '@lib/periodActions';
 import { redirect } from '@lib/router';
+import { shareCalendar } from '@lib/shareSheets';
 import { closeSheet, confirmSheet, openSheet } from '@lib/sheet';
 import { load, savePeriods } from '@lib/store';
 import { mountTabbar } from '@lib/tabbar';
@@ -145,6 +146,8 @@ export default function mount(_signal: AbortSignal): void {
     openDay(today);
     renderIntimacy(today);
   });
+
+  byId('shareBtn').addEventListener('click', () => shareCalendar(() => undefined));
 
   // ---------- Day sheet ----------
   const sheet = byId('sheet');

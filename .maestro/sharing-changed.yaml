@@ -1,0 +1,13 @@
+# The other person's dates changed. On Android the widget was told to look by itself (android.sh),
+# before SikLo is opened again.
+appId: ph.siklo.app
+---
+- runFlow:
+    when: { platform: Android }
+    commands:
+      - extendedWaitUntil: { visible: "Period in about 5 days", timeout: 30000 }
+      - takeScreenshot: 38-widget-changed
+- launchApp
+- extendedWaitUntil: { visible: ".*Period in about 5 days.*", timeout: 60000 }
+- waitForAnimationToEnd
+- takeScreenshot: 39-partner-changed

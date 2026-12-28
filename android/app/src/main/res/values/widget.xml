@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The widget's card. Same colours as lib/shared.css -->
+    <color name="widget_card">#FFFFFF</color>
+    <color name="widget_ink">#1E1430</color>
+    <color name="widget_muted">#6B6080</color>
+    <color name="widget_accent">#6A2BB0</color>
+</resources>

@@ -29,6 +29,20 @@
 
         </activity>
 
+        <receiver
+            android:name=".PartnerWidget"
+            android:exported="false"
+            android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/partner_widget" />
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -42,10 +56,10 @@
 
     <!-- SikLo asks for one permission, to show reminders, and only when they are turned on. The
          reminder library also adds starting after a restart, and the fingerprint library adds
-         using fingerprint or face; Android grants those without asking. Without INTERNET, Android itself stops the
-         app from sending anything, whatever the code does. The page is served from
-         inside the app. tools:node="remove" also refuses it from any library. -->
-    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+         using fingerprint or face; Android grants those without asking. The internet is only for
+         calendars someone chose to share: the page is served from inside the app, and it can
+         contact one address, the service that holds them (connect-src, set by build.mjs). -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- A reminder a few minutes late is fine, and exact alarms need a special reason in Google Play -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />
 </manifest>

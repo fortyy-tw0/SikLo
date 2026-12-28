@@ -1,7 +1,7 @@
 /**
  * Looking things up in what the person recorded: past cycles, a stretch of
  * days, one symptom over time. Every number and date the assistant quotes comes
- * from here or from cycleView.ts, never from the language model.
+ * from here or from cycleView.ts, never written by hand in an answer.
  *
  * Two rules hold throughout:
  *   - a day with nothing logged is "nothing recorded", never "nothing happened"

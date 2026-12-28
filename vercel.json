@@ -3,6 +3,9 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "framework": null,
+  "regions": [
+    "sin1"
+  ],
   "headers": [
     {
       "source": "/assets/(js/.*|.*\\.css)",
@@ -14,7 +17,7 @@
       ]
     },
     {
-      "source": "/assets/(wasm|fonts|icons)/(.*)",
+      "source": "/assets/(fonts|icons)/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

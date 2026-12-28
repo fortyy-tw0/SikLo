@@ -48,8 +48,8 @@ show up, this step was probably skipped.
   position makes the phone redo the whole layout.
 - **Do not add a library for something small.** The phone app is under 1 MB of
   screens and code, which is why it opens quickly.
-- **Never depend on the internet.** The Android app has no internet permission, so
-  anything loaded from a website will simply fail.
+- **Never depend on the internet.** Only shared calendars use it. The page may contact
+  nothing but the sharing service, so anything loaded from another website will simply fail.
 - **Try the keyboard, Back, dark mode and large text** after changing a screen.
 - **Close the app right after saving and open it again.** The record must be there.
 
@@ -65,9 +65,16 @@ screen can take a moment longer to appear in it.
    backup to a few places, and restoring it on a second phone.
 3. **Try the reminders on real phones,** with the app closed and after a restart. Some
    Android brands stop apps in the background and may hold them back.
-4. **Encrypted storage.** The app lock keeps people out of the app, but SikLo does not
+4. **Try the shared-calendar widget on real phones,** the morning after placing it too: it
+   should change its words after midnight, and within some hours after the other person
+   changes their dates. The phone decides exactly when. On an iPhone the app and its widget share a folder, the
+   app group `group.ph.siklo.app`, which has to be turned on for both in Xcode's Signing page.
+   An app signed without it works, but its widget stays empty.
+   A shared link opens the website. Opening the app instead needs the final signing keys, so
+   until then people paste the message into the app.
+5. **Encrypted storage.** The app lock keeps people out of the app, but SikLo does not
    encrypt the records stored on the phone yet. Backup files are encrypted.
-5. **Try it with real phones and real people,** including TalkBack and VoiceOver.
+6. **Try it with real phones and real people,** including TalkBack and VoiceOver.
 
 ## 5. Put it in the stores
 
@@ -80,15 +87,16 @@ screen can take a moment longer to appear in it.
    key and its password somewhere safe and **never in this repository**, which is
    public.
 4. **iPhone:** in Xcode choose your team under Signing, then Product, Archive.
-5. Both stores ask what you collect. Today the honest answer is nothing leaves the
-   device. Both also need a privacy policy page and have extra rules for health apps.
+5. Both stores ask what you collect. Records stay on the device, except a calendar the
+   person chooses to share: its dates and the names they typed are sent, locked so that the
+   service cannot read them. Read how each store wants end-to-end encrypted data declared
+   before answering. Both also need a privacy policy page and have extra rules for health apps.
 6. Release to a small test group first: Play internal testing and TestFlight.
 
-## 6. The language model on phones
+## 6. A language model
 
-The phone apps leave it out. Ask SikLo's answers do not need it. In a phone's web
-view a 1.1 GB model would be slow and could make the app close.
-
-If you want it later, run it with a native library such as llama.cpp, which can use
-the phone's graphics chip, and keep the checks in `lib/grounding.ts` between it and
-the reader. Treat that as its own project, for phones with 6 GB of memory or more.
+SikLo has none. Ask SikLo answers from the records and its own library, and the plainer
+wording of each topic is part of that library. An earlier version could download a 1.1 GB
+model that reworded answers; it was slow, did not run on phones, and was taken out in
+December 2026. If you try one again, use a native library such as llama.cpp and check
+what it writes before showing it.

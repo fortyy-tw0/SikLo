@@ -15,6 +15,7 @@
 //
 //   node build.mjs           production build into dist/
 //   node build.mjs --native  the same, for the Android and iPhone apps
+//                            (--service=http://localhost:8787 to test sharing with share-service/local.mjs)
 //   node build.mjs --serve   rebuild on change, serve dist/ at http://localhost:8000
 //   node build.mjs --check   run every *.test.ts with node:test
 import * as esbuild from 'esbuild';
@@ -29,10 +30,11 @@ const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
 
 // ---------- Checks ----------
 if (mode === 'check') {
-  const files = [...walk('lib'), ...walk('pages')].filter((f) => f.endsWith('.test.ts'));
+  const files = [...walk('lib'), ...walk('pages'), ...walk('share-service')].filter((f) => f.endsWith('.test.ts'));
   rmSync('.check-build', { recursive: true, force: true });
   await esbuild.build({
     entryPoints: files, bundle: true, platform: 'node', format: 'esm', outbase: '.',
+    define: { SHARE_SERVICE: '"https://siklo-ph.vercel.app"' },
     outdir: '.check-build', outExtension: { '.js': '.mjs' }, logLevel: 'warning',
   });
   const built = files.map((f) => join('.check-build', f.replace(/\.ts$/, '.mjs')));
@@ -42,8 +44,10 @@ if (mode === 'check') {
 }
 
 const serve = mode === 'serve';
-/** For the Android and iPhone apps: no model engine, no service worker, no outside address allowed. */
+/** For the Android and iPhone apps: no service worker, and no outside address but the one for shared calendars. */
 const native = process.argv.includes('--native');
+/** Where shared calendars are kept (api/share/[id].js). On the website that is its own address. */
+const service = native ? process.argv.find((a) => a.startsWith('--service='))?.slice(10) ?? 'https://siklo-ph.vercel.app' : '';
 const BROWSERS = ['chrome100', 'safari15', 'firefox100', 'edge100'];
 const hash = (data) => createHash('sha256').update(data).digest('hex').slice(0, 8);
 
@@ -78,23 +82,15 @@ const templates = screens
 rmSync('dist', { recursive: true, force: true });
 mkdirSync('dist/assets/js', { recursive: true });
 const common = {
-  bundle: true, target: BROWSERS, sourcemap: !native, minify: !serve, logLevel: serve ? 'info' : 'warning',
+  bundle: true, target: BROWSERS, define: { SHARE_SERVICE: JSON.stringify(service) }, sourcemap: !native, minify: !serve, logLevel: serve ? 'info' : 'warning',
   outdir: 'dist/assets/js', entryNames: serve ? '[name]' : '[name]-[hash]', metafile: true,
 };
 const boot = { ...common, entryPoints: { boot: 'lib/boot.ts' }, format: 'iife' };
 cpSync('public', 'dist', { recursive: true });   // icons and the web app manifest
 mkdirSync('dist/assets/fonts', { recursive: true });
 copyFileSync('node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2', 'dist/assets/fonts/plus-jakarta-sans.woff2');
-// Split, so the on-device model's code is only read when someone uses it
+// Split, so the phone apps' own parts are only read there
 const app = { ...common, entryPoints: { app: 'lib/app.ts' }, format: 'esm', splitting: true, chunkNames: 'chunk-[hash]' };
-
-// The engine for the optional on-device model ships with the app, so nothing is
-// ever fetched from someone else's server to run it.
-if (!native) {
-  mkdirSync('dist/assets/wasm', { recursive: true });
-  copyFileSync('node_modules/@wllama/wllama/esm/wasm/wllama.wasm', 'dist/assets/wasm/wllama.wasm');
-  copyFileSync('node_modules/@wllama/wllama-compat/wasm/wllama.wasm', 'dist/assets/wasm/wllama-compat.wasm');
-}
 
 function writeAssets(names) {
   const sharedCss = hoverOnly(readFileSync('lib/shared.css', 'utf8'));
@@ -110,7 +106,7 @@ function writeAssets(names) {
     .replace('/assets/screens.css', `/assets/${files['screens.css']}`)
     .replace('/assets/js/boot.js', `/assets/js/${names.boot}`)
     .replace('/assets/js/app.js', `/assets/js/${names.app}`);
-  if (native) html = html.replace(' https://huggingface.co https://*.hf.co', '').replace(" 'wasm-unsafe-eval' blob:", '');
+  if (native) html = html.replace("connect-src 'self'", `connect-src 'self' ${service}`);
   writeFileSync('dist/index.html', html);
 }
 
@@ -130,8 +126,8 @@ if (serve) {
     }
   }
   writeAssets(names);
-  // Offline copy, for the website: everything the app needs to open. The model engine is left to be kept when first used.
-  const files = walk('dist').map((f) => f.slice('dist'.length)).filter((f) => !f.endsWith('.map') && !f.includes('/wasm/') && f !== '/index.html');
+  // Offline copy, for the website: everything the app needs to open.
+  const files = walk('dist').map((f) => f.slice('dist'.length)).filter((f) => !f.endsWith('.map') && f !== '/index.html');
   const version = `siklo-${hash(readFileSync('dist/index.html') + files.join())}`;
   if (!native) writeFileSync('dist/sw.js', readFileSync('lib/sw.js', 'utf8')
     .replace('__VERSION__', version).replace('__FILES__', JSON.stringify(['/', ...files])));

@@ -26,6 +26,10 @@ or **About SikLo**. Model wording appears only after a tap and never replaces a 
 
 ## 3. The model
 
+**Taken out on 28 December 2026.** "Say it another way" now uses plainer wording that is part
+of the library (`backend/another_way.md`), with no download, on every device. This section is
+kept as a record of the earlier test.
+
 | | |
 | --- | --- |
 | Model | Qwen3 1.7B, Apache 2.0 licence |

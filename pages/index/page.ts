@@ -15,6 +15,9 @@ export default function mount(signal: AbortSignal): void {
     resume.addEventListener('click', () => goTo('home', 'forward'));
   }
 
+  // Someone who only wants to see a calendar shared with them needs no setup
+  byId('sharedBtn').addEventListener('click', () => goTo('shared', 'forward'));
+
   // On a new phone or browser, or after erasing.
   // Loaded before the button shows: iPhone only opens a file picker straight from the tap,
   // not after waiting for code to load

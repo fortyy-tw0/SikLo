@@ -1,14 +1,10 @@
 /**
- * The check between the on-device model and the person reading.
+ * Whether another wording says only what the original says.
  *
- * A small model writes fluent sentences that are sometimes wrong, so nothing it
- * writes is trusted. `groundedReply` compares the reply with the notes it was
- * given and returns null unless the reply stays inside them; the caller then
- * keeps the engine's own answer, which needed no model.
- *
- * This lowers the risk of an invented claim. It cannot prove a sentence true,
- * which is why the notes come from the library and the cycle calculations and
- * why urgent, medicine and pregnancy replies are never sent to the model at all.
+ * SikLo keeps a second, plainer wording of each health topic (backend/another_way.md).
+ * anotherWay.test.ts holds every one of them against its original with `refusal`, so a
+ * number, cause, denial or advice that the original does not have fails the checks.
+ * It cannot prove a sentence true. Used only in tests, and not part of the app.
  */
 import { stem, wordsOf } from './intents';
 
@@ -54,8 +50,6 @@ const CLAIMS = ['pcos', 'polycystic', 'endometriosis', 'adenomyosis', 'fibroid',
   'diet', 'weight', 'exercise', 'caffeine', 'surgery', 'contracepti', 'birth control', 'iron', 'diabetes', 'depress', 'std', 'sti '];
 
 const ESTIMATE = /\b(estimat\w*|about|around|likely|expected|predict\w*|may|might|could|roughly|approximately|probably|usually)\b/;
-const CARE = /\b(healthcare|health care|doctor|midwife|nurse|clinic|ob-?gyn|pregnancy test|emergency)\b/;
-const URGENT = /\b(urgent\w*|right away|straight away|immediately|emergency|hotline|911)\b/;
 const NEGATION = /\b(not|never|no|cannot|can't|isn't|aren't|don't|doesn't|won't|without|nothing|none|rarely)\b/;
 
 /** Words that carry no claim, so they never count against a reply. */
@@ -69,14 +63,6 @@ const content = (text: string) => wordsOf(text).map(stem).filter((w) => w.length
 
 export const sentences = (text: string): string[] =>
   text.replace(/\s+/g, ' ').trim().match(/(?:[^.!?]|[.!?](?=[^\s"')]))+[.!?]*["')]*/g)?.map((s) => s.trim()).filter(Boolean) ?? [];
-
-/** Drops a half-finished last sentence, which is what running out of tokens looks like. */
-export function wholeSentences(text: string | undefined): string | undefined {
-  const out = text?.trim();
-  if (!out || /[.!?]["')]?$/.test(out)) return out;
-  const end = Math.max(out.lastIndexOf('.'), out.lastIndexOf('!'), out.lastIndexOf('?'));
-  return end > 40 ? out.slice(0, end + 1) : undefined;
-}
 
 export type Refusal = 'empty' | 'length' | 'off_task' | 'forbidden' | 'number' | 'claim' | 'certainty' | 'drift' | 'negation';
 
@@ -120,21 +106,4 @@ export function refusal(reply: string, question: string, notes: readonly string[
     if (c.length && !c.some((w) => denied.includes(w))) return 'negation';
   }
   return null;
-}
-
-/**
- * The reply, ready to show, or null when the engine's own answer should be used.
- * Advice to see someone, or to take a test, is put back word for word if the
- * model left it out.
- */
-export function groundedReply(raw: string | undefined, question: string, notes: readonly string[]): string | null {
-  const reply = wholeSentences(raw?.replace(/<think>[\s\S]*?<\/think>/g, '').replace(/\*\*/g, '').trim());
-  if (!reply || refusal(reply, question, notes)) return null;
-  const all = notes.flatMap(sentences);
-  // "Get urgent care" softened to "see a doctor" is a different piece of advice
-  const urgent = all.filter((s) => URGENT.test(plain(s)));
-  if (urgent.length && !URGENT.test(plain(reply))) return `${reply}\n\n${urgent.join(' ')}`;
-  if (CARE.test(plain(reply))) return reply;
-  const advice = all.filter((s) => CARE.test(plain(s)));
-  return advice.length ? `${reply}\n\n${advice.join(' ')}` : reply;
 }

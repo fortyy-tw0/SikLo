@@ -364,14 +364,15 @@ function personal(what: Personal, asked: string, subject: Subject | undefined, c
 }
 
 // ---------- The app, small talk and other subjects ----------
-const APP: Record<AppHelp, string> = {
+/** Sharing is explained in English only (inFilipino below). */
+const APP: Record<Exclude<AppHelp, 'sharing'>, string> = {
   features: 'Pribadong nagtatala ang SikLo ng cycle mo at tinutulungan kang maintindihan ito. Puwede kang:\n' +
     '• Magtala ng simula at katapusan ng regla\n• Mag-log ng flow, mood, sintomas, sakit at temperatura, na may kasamang note\n' +
     '• Tumingin ng tantiya ng susunod mong regla, fertile window at phase\n• Balikan ang bawat buwan sa Calendar\n' +
     '• Makita sa Insights ang mga pattern at mga bagay na magandang banggitin sa check-up\n' +
-    '• Magtanong sa akin tungkol sa mga tala mo o sa regla\nGumagana ang lahat kahit offline at nananatili sa device na ito.',
-  privacy: 'Nasa device na ito lang ang profile, mga petsa at mga log mo. Walang account at walang server ang SikLo, kaya walang ipinapadala saanman sa mga nilo-log o itinatanong mo. Hindi sine-save ang chat na ito: nawawala ito pag-alis mo sa screen. Sinumang makakapag-unlock ng device na ito ay makakapagbukas ng SikLo, kaya gumamit ng screen lock. Puwede ring humingi ng sariling code ang phone app: pumunta sa Profile, tapos sa “App lock”.',
-  encryption: 'Hindi naglalagay ang SikLo ng sariling encryption sa mga tala sa device na ito. Ang nagpoprotekta sa mga ito ay ang proteksiyon ng device mo, kaya mahalaga ang screen lock. Sa phone app, puwede kang maglagay ng lock na may sariling code, sa Profile. Hinaharangan nito ang pagbukas ng app pero hindi nito ine-encrypt ang mga tala. Encrypted ang backup file, gamit ang password na pipiliin mo. Walang ipinapadala sa internet.',
+    '• Magtanong sa akin tungkol sa mga tala mo o sa regla\nGumagana ito kahit offline, at nananatili sa device na ito ang mga tala mo.',
+  privacy: 'Nasa device na ito lang ang profile, mga petsa at mga log mo. Walang account, at walang kusang ipinapadala saanman sa mga nilo-log o itinatanong mo. Lalabas lang ang mga petsa kung ibabahagi mo ang calendar mo o magse-save ka ng backup file. Hindi sine-save ang chat na ito: nawawala ito pag-alis mo sa screen. Sinumang makakapag-unlock ng device na ito ay makakapagbukas ng SikLo, kaya gumamit ng screen lock. Puwede ring humingi ng sariling code ang phone app: pumunta sa Profile, tapos sa “App lock”.',
+  encryption: 'Hindi naglalagay ang SikLo ng sariling encryption sa mga tala sa device na ito. Ang nagpoprotekta sa mga ito ay ang proteksiyon ng device mo, kaya mahalaga ang screen lock. Sa phone app, puwede kang maglagay ng lock na may sariling code, sa Profile. Hinaharangan nito ang pagbukas ng app pero hindi nito ine-encrypt ang mga tala. Encrypted ang backup file, gamit ang password na pipiliin mo.',
   offline: 'Oo, gumagana ang lahat kahit walang internet: pag-log, mga tantiya, Insights at ang chat na ito. Nasa device ang mga tala mo at ang health library, kaya pareho lang kahit naka-airplane mode.',
   delete: 'Hindi ako ang makakapagpalit o makakapagbura ng mga tala. Para burahin ang isang araw, buksan ito sa Calendar. Para burahin ang lahat, pumunta sa Profile at piliin ang “Delete my data”. Hindi na iyon mababawi.',
   export: 'Walang cloud backup ang SikLo, kaya nasa device na ito lang ang mga tala mo maliban kung gagawa ka ng kopya. Pumunta sa Profile, tapos sa “Back up records”: gagawa ito ng encrypted file na may password na pipiliin mo, at mababasa ulit iyon ng “Restore a backup”, sa website o sa phone app. Para sa check-up, nasa Insights ang haba ng mga cycle mo at ang mga magandang banggitin, at puwede mong ipakita ang screen na iyon.',
@@ -426,7 +427,7 @@ function said(about: About, ctx: AnswerContext): string {
     case 'topic': return FILIPINO[about.id].text;
     case 'said': return sayDetail(about.detail, ctx.view, ctx.today ?? ctx.view?.today ?? '', 'fil');
     case 'personal': return personal(about.what, about.asked, about.subject, ctx);
-    case 'app': return APP[about.what];
+    case 'app': return APP[about.what as Exclude<AppHelp, 'sharing'>];
     case 'social': return social(about.what, ctx.name);
     case 'off_topic': return decline(about.what, about.times);
     case 'clarify': return 'Gusto kong matiyak na naiintindihan kita. Puwede mo bang dagdagan nang kaunti: tungkol ba ito sa sintomas na nararamdaman mo, sa mga petsa ng regla mo, o sa isang bagay na na-log mo?';
@@ -438,6 +439,7 @@ function said(about: About, ctx: AnswerContext): string {
 /** The same answer, said in Filipino. The English is kept so it can be shown on request. */
 export function inFilipino(answer: Answer, ctx: AnswerContext): Answer {
   const { about } = answer;
+  if (about.kind === 'app' && about.what === 'sharing') return { ...answer, thread: { ...answer.thread, lang: 'fil' } };
   return {
     ...answer,
     lang: 'fil',
@@ -446,7 +448,7 @@ export function inFilipino(answer: Answer, ctx: AnswerContext): Answer {
     sources: about.kind === 'topic' || about.kind === 'said' ? [FILIPINO[about.id].title] : answer.sources,
     personal: about.kind === 'topic' ? ownLines(about.asked, answer.thread.subject, ctx) : [],
     next: answer.next.map((q) => QUESTIONS[q] ?? q),
-    reword: false,   // the on-device model writes English only
+    other: undefined,   // the plainer words are in English only
     thread: { ...answer.thread, lang: 'fil' },
   };
 }

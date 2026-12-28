@@ -5,6 +5,7 @@ import Capacitor
 class SikLoViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(ProtectPlugin())
+        bridge?.registerPluginInstance(SharePlugin())
     }
 }
 
