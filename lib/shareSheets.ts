@@ -1,7 +1,7 @@
 /**
  * The steps for sharing: who the person is, what they may see, then the link and its code.
  * The link is made once for each person and stays the same (shareSync.ts keeps it current).
- * Opened from Profile, Calendar and Ask SikLo. The rules are in share.ts.
+ * Opened from Profile and Calendar. The rules are in share.ts.
  */
 import { diffDays, parseDate } from './cycle';
 import { esc, todayIso } from './dom';
@@ -128,7 +128,7 @@ async function copyText(text: string): Promise<boolean> {
 const state = (p: Person) => (behind(p) ? 'Waiting for a connection to send your newest dates' : `Up to date since ${onDay(p.sent)}`);
 
 /** One person already shared with. */
-export function openPerson(p: Person, changed: () => void): void {
+function openPerson(p: Person, changed: () => void): void {
   const el = addSheet(`<h3>${esc(p.name)}</h3>
     <p class="sub">${WHO[p.as].label.replace(/^My/, 'Your')}. ${state(p)}.</p>
     <div class="code"><small>Code</small><b>${showCode(p.code)}</b></div>
