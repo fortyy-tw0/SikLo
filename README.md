@@ -266,9 +266,10 @@ and its plainer wording in `backend/another_way.md`, and running `npm run knowle
 
 ## Who made it
 
-- **Sofia** ([@fortyy-tw0](https://github.com/fortyy-tw0)) — SikLo's creator, and backend with Zhi
-- **Zhi** ([@suzhiboozi](https://github.com/suzhiboozi)) — backend with Sofia, including the cycle
-  prediction engine used here unchanged and the original pill and pregnancy-test reminders
+We created SikLo together, as a team:
+
+- **Sofia** ([@fortyy-tw0](https://github.com/fortyy-tw0)) — backend
+- **Zhi** ([@suzhiboozi](https://github.com/suzhiboozi)) — backend
 - **dstinnee** ([@dstinnee](https://github.com/dstinnee)) — frontend
 
 ## Licence
