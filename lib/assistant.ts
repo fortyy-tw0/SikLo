@@ -489,7 +489,7 @@ const APP_HELP: Record<AppHelp, { text: string; next: string[] }> = {
     next: ['What patterns have you noticed?', 'How do I log a symptom?'],
   },
   privacy: {
-    text: 'Your profile, dates and logs are kept on this device only. There is no account, and nothing you log or ask me is sent anywhere by itself. If you share your calendar, only what you chose is sent, locked so that SikLo’s sharing service cannot read it. A backup file leaves only if you save one. This chat is not saved: it is gone when you leave the screen. Anyone who can unlock this device can open SikLo, so use a screen lock. The phone app can also ask for its own code: go to Profile, then “App lock”.',
+    text: 'No account needed. Your dates, logs and questions stay on this device. If you share your calendar, only what you choose is sent, and only the person with your link and code can read it. A backup file leaves only if you save one. This chat is not saved: it is gone when you leave the screen. Anyone who can unlock this device can open SikLo, so use a screen lock. The phone app can also ask for its own code: go to Profile, then “App lock”.',
     next: ['Is my data encrypted?', 'How do I delete my data?'],
   },
   encryption: {
