@@ -12,7 +12,7 @@ You need [Node 24](https://nodejs.org) for everything.
 | Android | Android Studio, then in its Device Manager create a Pixel phone | Windows, Mac, Linux |
 | iPhone | Xcode from the App Store | Mac only |
 
-No Mac? Every push runs the app on an iPhone simulator on GitHub: open the
+No Mac? Every pull request runs the app on an iPhone simulator on GitHub: open the
 **Actions** tab, choose the latest **Simulators** run, and download the
 screenshots at the bottom. The same page has `siklo-debug.apk`, which you can
 install on an Android phone.

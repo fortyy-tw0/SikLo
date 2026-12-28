@@ -77,7 +77,9 @@ check-up. It never says what a pattern means, because that is a clinician's job.
 symptoms are, and what your own log shows. Dates and averages are calculated,
 never guessed, and each answer is labelled: from your records, an estimate, or
 general information. The general part comes from a library of short summaries
-written for this app. Sports, coding and the like get a short, polite no. When
+written for this app. Ask in English, Filipino or Taglish, and it answers in the
+language you used. If you mention a detail, such as being two weeks late, the answer
+takes it into account. Sports, coding and the like get a short, polite no. When
 nothing has been logged, it says so instead of making something up. Chats are
 not saved.
 
@@ -94,6 +96,14 @@ symptoms show up and when in the cycle they tend to arrive, how your periods
 usually last. Those patterns are worked out on the device each time, from your
 logs alone, and are shown with how confident they are. Nothing about you is
 uploaded, and nothing is used to train anything.
+
+**Lets you lock it and keep a copy.** The phone apps can ask for a code, fingerprint
+or face before opening. The website and the phone apps can save an encrypted backup
+file, and restore it on another device.
+
+**Reminds you quietly.** The phone apps can remind you two days before your estimated
+period, once a day to log, or both. Reminders are off until you turn them on, and they
+never mention your period, even on a locked screen. The website cannot send them.
 
 **Works without a connection.** After the first visit, SikLo opens and works on a bus, in a
 barangay with no signal, or on a phone with no load. Nothing it does requires
@@ -128,7 +138,12 @@ you tap **Save**.
 
 After that the tabs are: **Today** for where you are now, **Calendar** for the
 month, **Ask** for questions, **Insights** for patterns, and **Profile** to edit
-your dates, switch between light and dark, or delete everything.
+your dates, switch between light and dark, back up or restore your records, or delete
+everything. In the phone apps, Profile also has the app lock and reminders.
+
+The phone apps are not in the app stores yet. To try one, see
+[docs/phone-apps.md](docs/phone-apps.md) for Android, or
+[docs/iphone-test.md](docs/iphone-test.md) for a real iPhone.
 
 To stop using it, open Profile and tap **Delete my data**. That
 is the whole process: there is no account to close, because there was never one
@@ -143,7 +158,7 @@ npm run build          # production build into dist/
 npm run typecheck      # strict TypeScript
 npm test               # 234 checks: prediction, calendar, insights, safety, assistant, patterns
 npm run knowledge      # rebuild the health library (Python 3 + SQLite)
-npm run knowledge:test # 65 checks on the library and the topic rules
+npm run knowledge:test # 68 checks on the library and the topic rules
 ```
 
 The app itself is TypeScript throughout, no framework, built with esbuild into a
@@ -162,10 +177,14 @@ npm run app:ios        # builds, then opens Xcode (Mac only)
 
 How the assistant was tested, and the model's details, are in
 `docs/assistant-report.md`. The full guide, from setup to the stores, is in `docs/phone-apps.md`. Run one of
-these again after changing anything in `pages/` or `lib/`. Each push
-also builds both apps on GitHub and uses them on an Android emulator in airplane
+these again after changing anything in `pages/` or `lib/`. Each pull request and
+each code change on `main` also builds both apps on GitHub and uses them on an Android emulator in airplane
 mode and on an iPhone simulator (`.github/workflows/simulators.yml`, steps in
 `.maestro/siklo.yaml`). Screenshots are attached to the run.
+
+The **iPhone test app** job (`.github/workflows/iphone-app.yml`) makes an unsigned app
+file for a real iPhone when you run it from the Actions tab. Installing it from Windows
+is explained in `docs/iphone-test.md`.
 
 ### What protects your records, and what does not
 
@@ -200,16 +219,19 @@ the vocabulary that decides whether a question is about periods at all, then
 compiles everything into a TypeScript file the browser carries with it. That is
 why the assistant works with no connection and no server: Python does the work
 once, on a laptop, and ships the result. Adding to the library means adding a
-Markdown file in `backend/articles/` and running `npm run knowledge`; see
+Markdown file in `backend/articles/`, its Filipino version in `backend/filipino.md`,
+and running `npm run knowledge`; see
 `backend/README.md`.
 
 ## Related branches
 
-- `main` — this web app
+- `main` — the website and the Android and iPhone apps
 - `backend` — the on-device engine (`siklo-backend-ts`) and the Python reference
   implementation, including the health library and safety rules
-- `app` — the React Native app
+- `app` — the earlier React Native app
+- `phone-ai-trial` — an experiment with the AI built into some phones, not part of the
+  app
 
 ## Licence
 
-See `LICENSE` on the `backend` branch.
+No licence has been chosen yet.
