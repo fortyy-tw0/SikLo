@@ -264,6 +264,14 @@ and its plainer wording in `backend/another_way.md`, and running `npm run knowle
 - `phone-ai-trial` — an experiment with the AI built into some phones, not part of the
   app
 
+## Who made it
+
+- **Sofia** ([@fortyy-tw0](https://github.com/fortyy-tw0)) — SikLo's design, website, phone apps
+  and health library
+- **zhi** ([@suzhiboozi](https://github.com/suzhiboozi)) — the original backend: the cycle prediction
+  engine used here unchanged, and the work that the crisis checks, the pill and pregnancy-test
+  reminders and symptoms in your own words are based on
+
 ## Licence
 
 No licence has been chosen yet.

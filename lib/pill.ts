@@ -1,6 +1,6 @@
 /**
  * The pill and pregnancy-test reminders someone sets for themselves. The rules come from
- * reminders.ts in the `backend` branch's siklo-backend-ts:
+ * reminders.ts in the `backend` branch's siklo-backend-ts, by zhi:
  *
  *  - SikLo never suggests a time or a date. The person enters their own.
  *  - A pill not marked within two hours of its time counts as missed. It can still be
