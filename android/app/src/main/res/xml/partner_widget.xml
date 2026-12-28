@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- SikLo redraws it itself (PartnerWidget.java), so Android does not have to wake it. Home Screen only, not the lock screen. -->
+<!-- Every four hours it looks for newer dates (PartnerWidget.java). Home Screen only, not the lock screen. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:description="@string/widget_description"
@@ -12,6 +12,6 @@
     android:resizeMode="horizontal|vertical"
     android:targetCellWidth="3"
     android:targetCellHeight="2"
-    android:updatePeriodMillis="0"
+    android:updatePeriodMillis="14400000"
     android:widgetCategory="home_screen"
     tools:targetApi="s" />

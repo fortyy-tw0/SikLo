@@ -5,8 +5,9 @@ import { cycleDayOf } from '@lib/cycleView';
 import { byId, esc, todayIso } from '@lib/dom';
 import { isNative, platform } from '@lib/native';
 import { goTo } from '@lib/nav';
-import { findLink, lastDay, markOn, openLink, readCode, ShareError, type Sealed, type ShareProblem } from '@lib/share';
-import { forgetReceived, keepReceived, received, type Received } from '@lib/shareStore';
+import { findLink, lastDay, makeKey, markOn, readCode, ShareError, type Link, type ShareProblem } from '@lib/share';
+import { forgetReceived, received, showFirst, type Received } from '@lib/shareStore';
+import { fetchShared, sync, whenChanged } from '@lib/shareSync';
 import { insight, statusOn, waysToHelp } from '@lib/shareWords';
 import { confirmSheet } from '@lib/sheet';
 import { load } from '@lib/store';
@@ -15,8 +16,10 @@ import { toast } from '@lib/toast';
 const PROBLEM: Record<ShareProblem, string> = {
   not_share: 'That does not hold a SikLo calendar. Copy the whole message and paste it here.',
   newer: 'That link is from a newer SikLo. Update the app first.',
-  code: 'That code does not open this link. Check both, and ask for the message again if it was cut short.',
-  expired: 'That link is too old. Ask for a new one.',
+  code: 'That code does not open this link. Check it and try again.',
+  ended: 'This calendar is no longer shared.',
+  missing: 'There is nothing at this link now. Ask them to open SikLo while online.',
+  offline: 'SikLo could not reach the sharing service. Check your connection and try again.',
 };
 
 /** From the address bar, waiting for this screen. */
@@ -34,7 +37,7 @@ export default function mount(signal: AbortSignal): void {
   byId('ownBtn').addEventListener('click', () => goTo('name', 'forward'));
 
   // ---------- Opening a link ----------
-  let link: Sealed | null = null;
+  let link: Link | null = null;
   const hint = (text: string) => { byId('openHint').textContent = text; };
   const showForm = () => {
     byId('view').hidden = true;
@@ -45,16 +48,13 @@ export default function mount(signal: AbortSignal): void {
       ? 'Type the code from the person who sent you the link.'
       : 'Paste the message you got, then type the code the person told you.';
   };
-  /** Keeps it and shows it. An older link never replaces newer dates. */
-  const accept = (r: Received) => {
-    const had = received().find((x) => x.id === r.id);
-    const older = !!had && Date.parse(had.shared.made) > Date.parse(r.shared.made);
-    if (!keepReceived(older ? had : r)) { hint('Saving is blocked on this device, so the calendar could not be kept.'); showForm(); return; }
-    if (older) toast('You already have newer dates than that link', 3500);
-    else if (had) toast('Dates updated');
-    show(received()[0]);
+  const take = async (from: Link, code: string) => {
+    const key = await makeKey(from, code);
+    const r = { id: from.id, key, shared: await fetchShared(from.id, key) };
+    if (signal.aborted) return;
+    if (showFirst(r)) show(r);
+    else hint('Saving is blocked on this device, so the calendar could not be kept.');
   };
-  const take = async (sealed: Sealed, code: string) => accept({ id: sealed.id, code, shared: await openLink(sealed, code, today) });
   const problemOf = (e: unknown) => (e instanceof ShareError ? PROBLEM[e.problem] : 'That did not work. Try again.');
 
   byId('openForm').addEventListener('submit', async (e) => {
@@ -65,12 +65,10 @@ export default function mount(signal: AbortSignal): void {
     go.disabled = true;
     go.textContent = 'Opening\u2026';
     try {
-      const sealed = link ?? findLink(byId<HTMLTextAreaElement>('linkText').value);
-      const typed = byId<HTMLInputElement>('codeText').value;
-      // A new link from someone already here opens with the code they gave the first time
-      const code = readCode(typed) ?? (typed.trim() ? null : received().find((r) => r.id === sealed.id)?.code);
-      if (!code) hint('The code has 8 letters and numbers, like ABCD-2345.');
-      else await take(sealed, code);
+      const from = link ?? findLink(byId<HTMLTextAreaElement>('linkText').value);
+      const code = readCode(byId<HTMLInputElement>('codeText').value);
+      if (code) await take(from, code);
+      else hint('The code has 8 letters and numbers, like ABCD-2345.');
     } catch (err) {
       if (!signal.aborted) hint(problemOf(err));
     }
@@ -93,7 +91,7 @@ export default function mount(signal: AbortSignal): void {
     byId('backBtn').hidden = !own;
     const s = r.shared, status = statusOn(s, today);
     byId('whoTitle').textContent = `${s.from}\u2019s calendar`;
-    byId('whoIntro').textContent = `Shared with you by ${s.from}. Dates as of ${new Date(s.made).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}.`;
+    byId('whoIntro').textContent = `Shared with you by ${s.from}. Last updated ${new Date(s.made).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}.`;
     const all = received().sort((a, b) => (a.shared.from < b.shared.from ? -1 : 1));
     byId('whose').hidden = all.length < 2;
     byId('whose').innerHTML = all.map((x) => `<button class="logopt" type="button" data-id="${esc(x.id)}" aria-pressed="${x.id === r.id}">${esc(x.shared.from)}</button>`).join('');
@@ -107,7 +105,7 @@ export default function mount(signal: AbortSignal): void {
     byId('helpBox').hidden = !help.length;
     byId('help').innerHTML = help.map((h) => `<li>${esc(h)}</li>`).join('');
     byId('fertileKey').hidden = !s.fertile;
-    byId('fine').textContent = `${s.from} chose what you see here, so keep it between you. The dates are estimates and can shift.${s.fertile ? ' Fertile days are a guess too: pregnancy is possible on any day, and this is not birth control.' : ''} They do not update by themselves, and they disappear from this device after ${parseDate(lastDay(s)).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric' })}.`;
+    byId('fine').textContent = `${s.from} chose what you see here, so keep it between you. The dates are estimates and can shift.${s.fertile ? ' Fertile days are a guess too: pregnancy is possible on any day, and this is not birth control.' : ''} When ${s.from} changes them, they change here the next time you are online. Without an update, they disappear after ${parseDate(lastDay(s)).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric' })}.`;
     byId('widgetBtn').hidden = !(isNative() && s.widget);
     const now = parseDate(today);
     shown = [now.getUTCFullYear(), now.getUTCMonth()];
@@ -139,7 +137,7 @@ export default function mount(signal: AbortSignal): void {
   byId('whose').addEventListener('click', (e) => {
     const id = (e.target as Element).closest<HTMLElement>('[data-id]')?.dataset.id;
     const r = received().find((x) => x.id === id);
-    if (r) { keepReceived(r); show(r); }
+    if (r) { showFirst(r); show(r); }
   });
 
   byId('pasteBtn').addEventListener('click', () => { link = null; hint(''); showForm(); window.scrollTo(0, 0); });
@@ -156,20 +154,25 @@ export default function mount(signal: AbortSignal): void {
     if (!asked) toast(platform() === 'ios' ? 'Hold your Home Screen, tap Edit, then Add Widget' : 'Hold your home screen, then tap Widgets', 5000);
   });
 
+  // New dates while this is open, or the end of the sharing
+  whenChanged(signal, () => {
+    if (byId('view').hidden) return;
+    const r = received().find((x) => x.id === current.id);
+    if (r) { if (r.shared.made !== current.shared.made) show(r); return; }
+    toast('That calendar is no longer shared', 3500);
+    const left = received()[0];
+    if (left) show(left);
+    else { link = null; showForm(); }
+  });
+
   // ---------- First view ----------
+  void sync();
   const text = waiting;
   waiting = null;
   const have = received();
   if (!text) { if (have.length) show(have[0]); else showForm(); return; }
   try { link = findLink(text); } catch (e) { hint(problemOf(e)); }
   const known = link && have.find((r) => r.id === link!.id);
-  showForm();
-  if (!link || !known) return;
-  // Someone already here: open it without asking for the code again
-  byId('openIntro').textContent = 'Opening\u2026';
-  take(link, known.code).catch((e: unknown) => {
-    if (signal.aborted) return;
-    showForm();
-    hint(problemOf(e));
-  });
+  if (known && showFirst(known)) show(known);   // the same link again needs no code
+  else showForm();
 }

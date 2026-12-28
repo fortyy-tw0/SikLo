@@ -1,5 +1,6 @@
-# Sharing, on the same simulator after siklo.yaml: make a link for a partner, then be the
-# partner and open one (made by .github/scripts/make-link.mjs), and put the widget on the Home Screen.
+# Sharing, on the same simulator after siklo.yaml: make a link for a partner, then stop. Then be
+# the partner: open a link (made by .github/scripts/shared-calendar.mjs) and put the widget on the
+# Home Screen. sharing-changed.yaml and sharing-stopped.yaml go on from there.
 appId: ph.siklo.app
 ---
 - launchApp
@@ -30,6 +31,17 @@ appId: ph.siklo.app
 - launchApp
 - extendedWaitUntil: { visible: "Profile", timeout: 60000 }
 - tapOn: "Profile"
+- scrollUntilVisible: { element: "Alex.*", direction: DOWN, centerElement: true }
+- waitForAnimationToEnd
+- tapOn: "Alex.*"
+- extendedWaitUntil: { visible: "Copy the link again", timeout: 15000 }
+- waitForAnimationToEnd
+- takeScreenshot: 33b-share-person
+- tapOn: "Stop sharing"
+- extendedWaitUntil: { visible: "Keep sharing", timeout: 15000 }
+- waitForAnimationToEnd
+- tapOn: "Stop sharing"
+- extendedWaitUntil: { notVisible: "Alex.*", timeout: 15000 }
 # On the other side
 - scrollUntilVisible: { element: "Open a shared calendar.*", direction: DOWN, centerElement: true }
 - waitForAnimationToEnd
@@ -57,14 +69,6 @@ appId: ph.siklo.app
       - extendedWaitUntil: { visible: "Period in about 10 days", timeout: 20000 }
       - waitForAnimationToEnd
       - takeScreenshot: 37-widget
-      # Taken away with the calendar
-      - launchApp: { stopApp: false }
-      - scrollUntilVisible: { element: "Remove this calendar", direction: DOWN, centerElement: true }
-      - tapOn: "Remove this calendar"
-      - tapOn: "Remove"
-      - waitForAnimationToEnd
-      - pressKey: Home
-      - extendedWaitUntil: { visible: "No calendar here yet", timeout: 20000 }
 # The iPhone's Home Screen belongs to iOS and differs between versions, so placing the widget is only tried.
 # iphone.sh checks that its words arrived.
 - runFlow:

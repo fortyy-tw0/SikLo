@@ -33,16 +33,9 @@ public class SharePlugin: CAPPlugin, CAPBridgedPlugin {
 
     /// The widget is a separate program, so its words go in a folder both can read.
     @objc func setWidget(_ call: CAPPluginCall) {
-        guard let file = WidgetPlan.file else {
-            call.reject("The widget cannot be reached") // the app was signed without its app group
-            return
-        }
         do {
-            if let plan = call.getString("plan") {
-                try Data(plan.utf8).write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-            } else if FileManager.default.fileExists(atPath: file.path) {
-                try FileManager.default.removeItem(at: file)
-            }
+            // Fails when the app was signed without its app group
+            try WidgetPlan.keep(call.getString("plan").map { try JSONDecoder().decode(WidgetPlan.self, from: Data($0.utf8)) })
         } catch {
             call.reject("Could not update the widget")
             return

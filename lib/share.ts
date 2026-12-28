@@ -1,30 +1,31 @@
 /**
  * Sharing a calendar with someone the person trusts.
  *
- * There is no server. The dates are encrypted into the link itself, after the "#",
- * which browsers never send to a website. The link opens only with a code that is told
- * separately, and the other device keeps the dates for KEEP_DAYS, then drops them.
+ * One link for each person, which stays the same. The dates are locked on this device and
+ * kept by a small online service (api/share/[id].js), so a change reaches the other person by
+ * itself. The service cannot read them: the key needs the secret in the link, after the
+ * "#", which browsers never send, and a code that is told separately.
  *
  * What goes in is a short list, chosen by the person sharing: the current period, the
  * estimated range for the next one and, only if they turn it on, the phase or the
  * fertile estimate. Symptoms, moods, notes, intercourse and past cycles never do.
  *
- * Whoever receives it sees "the estimate has passed", never "late": the person may have
- * recorded a period and simply not sent it, and nobody should have to explain a guess.
+ * Whoever receives it never sees "late": the person may have recorded a period and be
+ * offline, and nobody should have to explain a guess.
  *
- * Pure: storage is in shareStore.ts, the words in shareWords.ts. Checked in share.test.ts.
+ * Pure: storage is in shareStore.ts, sending in shareSync.ts, the words in shareWords.ts.
+ * Checked in share.test.ts.
  */
 import { addDays, diffDays, parseDate, toISO } from './cycle';
 import { cycleDayOf, dateOfDay, type CycleView } from './cycleView';
 import { fromHex, randomBytes, stretch, toHex, type Bytes } from './secret';
-import type { Period } from './types';
 
 export const SHARE_KEY = 'siklo-share';
 export const RELATIONSHIPS = ['partner', 'parent', 'sibling', 'friend', 'other'] as const;
 export type Relationship = (typeof RELATIONSHIPS)[number];
 
-/** How long the other device keeps a shared calendar after it was made. */
-export const KEEP_DAYS = 45;
+/** Without an update for this long, the service and the other device both forget a calendar. */
+export const KEEP_DAYS = 90;
 export const MAX_NAME = 30;
 
 /** What the person sharing chose. */
@@ -69,10 +70,10 @@ export function buildShared(view: CycleView, choice: Choice, made = new Date().t
   };
 }
 
-/** Changes when what was sent no longer matches the records, so a new link is worth sending. */
-export function fingerprint(view: CycleView, periods: readonly Period[], choice: Choice): string {
-  const end = periods.find((p) => p.start_date === view.cycleStart && p.kind !== 'spotting')?.end_date ?? '';
-  return [view.cycleStart, end, view.next?.from, view.next?.to, choice.fertile && view.fertile?.join('-')].join('|');
+/** Changes when what the other person has no longer matches the records or the choices. */
+export function fingerprint(view: CycleView, c: Choice): string {
+  const { made: _, ...rest } = buildShared(view, c, '');
+  return JSON.stringify(rest);
 }
 
 // ---------- The code ----------
@@ -93,61 +94,71 @@ export function readCode(typed: string): string | null {
   const code = typed.toUpperCase().replace(/[^A-Z0-9]/g, '');
   return code.length === CODE_LENGTH ? code : null;
 }
-export const newId = (): string => toHex(randomBytes(ID));
 
 // ---------- The link ----------
 export const SITE = 'https://siklo-ph.vercel.app/';
+/** Set by build.mjs: the service's address in the phone apps, empty on the website, which has it at its own address. */
+declare const SHARE_SERVICE: string;
 const MARK = '#share=';
-const VERSION = 1, ID = 4, SALT = 16, NONCE = 12, HEAD = 1 + ID + SALT + NONCE;
+const VERSION = 1, ID = 16, SECRET = 16, NONCE = 12;
 const ROUNDS = 600_000;
-const MOST = 4000;                                // characters; a real one is under 700
 
-export type ShareProblem = 'not_share' | 'newer' | 'code' | 'expired';
+/** What the link holds, as hex. The id is the address at the service; the secret stays with the two people. */
+export interface Link { id: string; secret: string }
+export const newLink = (): Link => ({ id: toHex(randomBytes(ID)), secret: toHex(randomBytes(SECRET)) });
+/** Lets only this device change or stop the calendar. The other person never gets it. */
+export const newToken = (): string => toHex(randomBytes(32));
+export const addressOf = (id: string): string => `${SHARE_SERVICE || location.origin}/api/share/${id}`;
+
+export type ShareProblem = 'not_share' | 'newer' | 'code' | 'ended' | 'missing' | 'offline';
 export class ShareError extends Error {
   constructor(public readonly problem: ShareProblem) { super(problem); }
 }
 
-const toText = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-const fromText = (s: string): Bytes => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+const toText = (b: Uint8Array) => btoa(String.fromCharCode(...b));
+const fromText = (s: string): Bytes => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
-const aesKey = async (code: string, salt: Bytes, use: 'encrypt' | 'decrypt') =>
-  crypto.subtle.importKey('raw', await stretch(code, salt, ROUNDS), 'AES-GCM', false, [use]);
-
-/** `id` stays the same for one person, so a later link updates the calendar they already have. */
-export async function makeLink(shared: Shared, id: string, code: string): Promise<string> {
-  const salt = randomBytes(SALT), nonce = randomBytes(NONCE);
-  const head = Uint8Array.from([VERSION, ...fromHex(id)!, ...salt, ...nonce]);
-  const plain = new TextEncoder().encode(JSON.stringify(shared));
-  const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce, additionalData: head }, await aesKey(code, salt, 'encrypt'), plain));
-  return `${SITE}${MARK}${toText(Uint8Array.from([...head, ...sealed]))}`;
-}
-
-export interface Sealed { id: string; bytes: Bytes }
+export const linkText = ({ id, secret }: Link): string =>
+  (SHARE_SERVICE ? SITE : `${location.origin}/`) + MARK + toText(Uint8Array.from([VERSION, ...fromHex(id)!, ...fromHex(secret)!])).replace(/\+/g, '-').replace(/\//g, '_');
 
 /** Finds the link in whatever was pasted, the whole message included. Needs no code. */
-export function findLink(text: string): Sealed {
-  const found = text.slice(0, MOST * 3).match(/#share=([A-Za-z0-9_-]+)/)?.[1];
-  if (!found || found.length > MOST) throw new ShareError('not_share');
+export function findLink(text: string): Link {
+  const found = text.slice(0, 10_000).match(/#share=([A-Za-z0-9_-]+)/)?.[1];
   let bytes: Bytes;
-  try { bytes = fromText(found); } catch { throw new ShareError('not_share'); }
-  if (bytes[0] < VERSION || bytes.length <= HEAD + 16) throw new ShareError('not_share');
+  try { bytes = fromText((found ?? '').replace(/-/g, '+').replace(/_/g, '/')); } catch { throw new ShareError('not_share'); }
+  if (bytes.length < 1 + ID + SECRET || bytes[0] < VERSION) throw new ShareError('not_share');
   if (bytes[0] > VERSION) throw new ShareError('newer');
-  return { id: toHex(bytes.subarray(1, 1 + ID)), bytes };
+  if (bytes.length !== 1 + ID + SECRET) throw new ShareError('not_share');
+  return { id: toHex(bytes.subarray(1, 1 + ID)), secret: toHex(bytes.subarray(1 + ID)) };
 }
 
-export async function openLink({ bytes }: Sealed, code: string, today: string): Promise<Shared> {
-  const head = bytes.slice(0, HEAD), salt = bytes.slice(1 + ID, 1 + ID + SALT), nonce = bytes.slice(1 + ID + SALT, HEAD);
+/** The key both devices end up with, as hex. Slow on purpose, so it is made once and kept. */
+export const makeKey = async ({ id, secret }: Link, code: string): Promise<string> =>
+  toHex(await stretch(`${code}:${secret}`, fromHex(id)!, ROUNDS));
+
+const aesKey = (key: string, use: 'encrypt' | 'decrypt') => crypto.subtle.importKey('raw', fromHex(key)!, 'AES-GCM', false, [use]);
+
+/** What travels: the calendar, and the widget's words for the days ahead (shareWords.ts). */
+export interface Parcel { shared: Shared; plan: unknown }
+
+/** The widgets open this too (PartnerWidget.java and PartnerWidget.swift): base64 of nonce, then text and tag. */
+export async function lock(parcel: Parcel, id: string, key: string): Promise<string> {
+  const nonce = randomBytes(NONCE);
+  const sealed = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce, additionalData: fromHex(id)! }, await aesKey(key, 'encrypt'), new TextEncoder().encode(JSON.stringify(parcel)));
+  return toText(Uint8Array.from([...nonce, ...new Uint8Array(sealed)]));
+}
+
+export async function unlock(text: string, id: string, key: string): Promise<Shared> {
   let plain: ArrayBuffer;
   try {
-    plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: nonce, additionalData: head }, await aesKey(code, salt, 'decrypt'), bytes.slice(HEAD));
+    const bytes = fromText(text);
+    plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes.slice(0, NONCE), additionalData: fromHex(id)! }, await aesKey(key, 'decrypt'), bytes.slice(NONCE));
   } catch {
-    throw new ShareError('code');                 // or a link that lost its end on the way: the check cannot tell which
+    throw new ShareError('code');
   }
-  let s: unknown;
-  try { s = JSON.parse(new TextDecoder().decode(plain)); } catch { throw new ShareError('not_share'); }
-  if (!isShared(s)) throw new ShareError('not_share');
-  if (expired(s, today)) throw new ShareError('expired');
-  return s;
+  const { shared } = JSON.parse(new TextDecoder().decode(plain)) as Partial<Parcel>;
+  if (!isShared(shared)) throw new ShareError('newer');
+  return shared;
 }
 
 // ---------- Checking what came in ----------
@@ -175,7 +186,7 @@ export const expired = (s: Shared, today: string): boolean => today > lastDay(s)
 // ---------- What a day means ----------
 /**
  * 'now' is the estimated range itself. 'soon' is the week before it. 'passed' is after
- * it, when only a new link can say anything. 'unknown' is when there is no estimate.
+ * it, when only newer dates can say anything. 'unknown' is when there is no estimate.
  */
 export type Stage = 'period' | 'between' | 'soon' | 'now' | 'passed' | 'unknown';
 export const SOON_DAYS = 7;

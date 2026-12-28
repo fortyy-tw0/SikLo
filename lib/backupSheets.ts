@@ -7,6 +7,7 @@ import { BackupError, backupName, describeBackup, MIN_PASSWORD, MOST_BYTES, open
 import { todayIso } from './dom';
 import { goTo } from './nav';
 import type { Bytes } from './secret';
+import { bringBack, people } from './shareStore';
 import { addSheet, closeSheet, confirmSheet, openSheet } from './sheet';
 import { load, replaceAll } from './store';
 import { toast } from './toast';
@@ -67,7 +68,7 @@ export function backUpWith({ where, go, save }: Saving): void {
     run: async (password, live) => {
       const profile = load();
       if (!profile) return 'There is nothing to back up yet.';
-      const file = await sealBackup({ profile, tracking: { ...loadTracking() } }, password);
+      const file = await sealBackup({ profile, tracking: { ...loadTracking() }, sharing: people() }, password);
       return live() ? save(backupName(todayIso()), file) : null;
     },
   });
@@ -124,6 +125,7 @@ async function putBack(b: Backup, settled: Settled): Promise<void> {
   });
   if (!yes) return;
   if (!replaceAll(b.profile, b.tracking)) { toast('There was not enough space. Nothing was changed.', 4000); return; }
+  bringBack(b.sharing);
   const kept = await settled();
   goTo('home', 'forward');
   toast(kept ? 'Your records are restored' : 'Restored, but this phone could not keep a second copy', kept ? 2500 : 5000);

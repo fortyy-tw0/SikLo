@@ -46,12 +46,13 @@ async function open(): Promise<void> {
     await app.guard();   // nothing is drawn until the app lock, if there is one, is open
   }
   if (!isNative()) void import('./webRecords').then((w) => w.start());
+  void import('./shareSync').then((s) => s.keepInStep());
   const link = arrived();
   if (link) history.replaceState(null, '', '/');   // a link opens its calendar, whatever was open before
   start(link ? 'shared' : load() ? 'home' : received().length ? 'shared' : 'index');
   window.addEventListener('hashchange', () => { if (arrived()) navigate('shared', 'forward'); });
 }
-/** Opened from a link someone sent: the locked dates are after the "#", and leave the address bar at once. */
+/** Opened from a link someone sent: its secret is after the "#", and leave the address bar at once. */
 function arrived(): boolean {
   if (!location.hash.startsWith('#share=')) return false;
   expectLink(location.hash);

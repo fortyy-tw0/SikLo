@@ -1,38 +1,27 @@
 /**
  * The steps for sharing: who the person is, what they may see, then the link and its code.
+ * The link is made once for each person and stays the same (shareSync.ts keeps it current).
  * Opened from Profile and Calendar. The rules are in share.ts.
  */
-import { estimateUnsuitable } from './context';
 import { diffDays, parseDate } from './cycle';
-import { buildCycleView, type CycleView } from './cycleView';
 import { esc, todayIso } from './dom';
 import { isNative } from './native';
-import { buildShared, fingerprint, KEEP_DAYS, makeLink, MAX_NAME, newCode, newId, RELATIONSHIPS, showCode, tidyName, type Relationship } from './share';
-import { forgetPerson, keepPerson, people, type Person } from './shareStore';
+import { onSaved } from './saved';
+import { linkText, makeKey, MAX_NAME, newCode, newLink, newToken, RELATIONSHIPS, ShareError, showCode, tidyName, type Relationship } from './share';
+import { forgetPerson, people, type Person } from './shareStore';
+import { behind, currentView, send, sync } from './shareSync';
 import { message, WHO } from './shareWords';
 import { addSheet, closeSheet, confirmSheet, openSheet } from './sheet';
 import { load, savedName } from './store';
 import { toast } from './toast';
-import { loadTracking } from './tracking';
 
 const ADULT = 18;
 const gone = (el: HTMLElement) => () => { setTimeout(() => el.remove(), 300); };
-const later = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-
-function currentView(): CycleView | null {
-  const saved = load();
-  return saved && buildCycleView(saved.periods, todayIso(), loadTracking().ovulation, { estimate: !estimateUnsuitable(saved.profile.life_stage) });
-}
+const onDay = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 const isAdult = (): boolean => {
   const dob = load()?.profile.dob;
   return !dob || diffDays(parseDate(dob), parseDate(todayIso())) >= ADULT * 365.25;
 };
-
-/** Whether the dates changed since this person's link was made. */
-export function needsUpdate(p: Person): boolean {
-  const view = currentView();
-  return !!view && fingerprint(view, load()!.periods, p) !== p.was;
-}
 
 /** `changed` runs whenever the list of people may have changed. */
 export function shareCalendar(changed: () => void): void {
@@ -43,7 +32,7 @@ export function shareCalendar(changed: () => void): void {
     <button class="textlink" type="button" data-no>Not now</button>`, 'Who is this person to you?');
   el.addEventListener('click', (e) => {
     const t = e.target as Element, as = t.closest<HTMLElement>('[data-as]')?.dataset.as as Relationship | undefined;
-    if (as) chooseWhat({ id: newId(), code: newCode(), name: '', from: savedName(), as, phase: as === 'partner', fertile: false, widget: as === 'partner', sent: '', was: '' }, changed);
+    if (as) chooseWhat({ ...newLink(), code: newCode(), key: '', token: newToken(), name: '', from: savedName(), as, phase: as === 'partner', fertile: false, widget: as === 'partner', sent: '', was: '' }, changed);
     else if (t.closest('[data-no]')) closeSheet();
   });
   openSheet(el, gone(el));
@@ -63,9 +52,9 @@ function chooseWhat(p: Person, changed: () => void): void {
         ${mayShareFertile ? row('fertile', p.fertile, 'Estimated fertile days', 'Only an estimate. It is not birth control') : ''}
         ${row('widget', p.widget, 'Home Screen widget', 'In the phone app. Others may see it on their screen')}
       </div>
-      <p class="thint">Symptoms, moods, notes, intercourse and past cycles are never included.</p>
+      <p class="thint">Symptoms, moods, notes, intercourse and past cycles are never included. What you share is locked on this device, then kept by SikLo\u2019s sharing service, which cannot read it. When your dates change, they see the change.</p>
       <p class="thint bad" role="alert"></p>
-      <button class="btn" type="submit">Make the link</button><button class="btn ghost" type="button" data-no>Cancel</button>
+      <button class="btn" type="submit">${p.sent ? 'Save' : 'Make the link'}</button><button class="btn ghost" type="button" data-no>Cancel</button>
     </form>`, 'What they will see');
   const form = el.querySelector('form')!, hint = el.querySelector('.thint.bad')!, go = el.querySelector<HTMLButtonElement>('[type=submit]')!;
   const field = (name: string) => form.querySelector<HTMLInputElement>(`[name=${name}]`);
@@ -82,54 +71,49 @@ function chooseWhat(p: Person, changed: () => void): void {
     if (hint.textContent) return;
     go.disabled = true;
     go.textContent = 'Locking\u2026';
-    const ok = await makeAndShow(next, changed, () => live);
-    if (ok) return;
-    go.disabled = false;
-    go.textContent = 'Make the link';
-    hint.textContent = 'That did not work. Nothing was shared.';
+    try {
+      next.key ||= await makeKey(next, next.code);
+      if (!live) return;
+      await send(next);
+      changed();
+      if (!live) return;
+      if (p.sent) { closeSheet(); toast('Saved. They see the change'); } else ready(next, changed);
+    } catch (err) {
+      go.disabled = false;
+      go.textContent = p.sent ? 'Save' : 'Make the link';
+      hint.textContent = err instanceof ShareError && err.problem === 'ended' ? 'Sharing with them was stopped from another phone.' : 'SikLo could not reach the sharing service. Check your connection and try again. Nothing was shared.';
+    }
   });
   openSheet(el, () => { live = false; gone(el)(); });
 }
 
-/** Locks today's dates into a link and shows it. False when it could not. */
-async function makeAndShow(p: Person, changed: () => void, live: () => boolean): Promise<boolean> {
-  const view = currentView();
-  if (!view) return false;
-  try {
-    const text = message(p.from, await makeLink(buildShared(view, p), p.id, p.code));
-    if (live()) ready({ ...p, was: fingerprint(view, load()!.periods, p) }, text, changed);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/** Made before this sheet opens, because a browser only opens its share window straight from a tap. */
-function ready(p: Person, text: string, changed: () => void): void {
+function ready(p: Person, changed: () => void): void {
+  const text = message(p.from, linkText(p));
   const canSend = isNative() || typeof navigator.share === 'function';
   const el = addSheet(`<h3>Ready for ${esc(p.name)}</h3>
-    <p class="sub">${p.sent ? `Send the new link. It opens with the same code as before.` : 'Send the link in any chat. Tell them the code in person or on a call, not in the same chat.'}</p>
+    <p class="sub">Send the link in any chat. Tell them the code in person or on a call, not in the same chat.</p>
     <div class="code"><small>Code</small><b>${showCode(p.code)}</b></div>
     ${canSend ? '<button class="btn" type="button" data-send>Send the link</button>' : ''}
     <button class="btn${canSend ? ' ghost' : ''}" type="button" data-copy>Copy the message</button>
-    <p class="thint">The dates are locked inside the link, and SikLo has no server that keeps them. They do not update by themselves: when your dates change, send a new link. ${esc(p.name)}\u2019s copy disappears ${KEEP_DAYS} days after you made it.</p>
+    <p class="thint">You send this once. The link stays the same, and ${esc(p.name)} sees your newest dates whenever you are both online. You can stop at any time in Profile.</p>
     <button class="textlink" type="button" data-no>Done</button>`, `Ready for ${p.name}`);
-  // Listed only once the message has left this sheet
-  const handedOver = () => { keepPerson({ ...p, sent: new Date().toISOString() }); changed(); };
+  handOver(el, text);
+  el.querySelector('[data-no]')!.addEventListener('click', closeSheet);
+  openSheet(el, () => { gone(el)(); changed(); });
+}
+
+/** The two buttons that let the message out of the app. */
+function handOver(el: HTMLElement, text: string): void {
   el.querySelector('[data-send]')?.addEventListener('click', async () => {
     try {
       if (isNative()) await (await import('./nativeShare')).sendText(text);
       else await navigator.share({ text });
-      handedOver();
     } catch { /* closed without choosing: the buttons are still there */ }
   });
-  el.querySelector('[data-copy]')!.addEventListener('click', async () => {
-    if (!await copyText(text)) { toast('Copying is blocked here', 3000); return; }
-    handedOver();
-    toast('Copied. Paste it in your chat', 2600);
+  el.querySelector('[data-copy]')?.addEventListener('click', async () => {
+    if (await copyText(text)) toast('Copied. Paste it in your chat', 2600);
+    else toast('Copying is blocked here', 3000);
   });
-  el.querySelector('[data-no]')!.addEventListener('click', closeSheet);
-  openSheet(el, gone(el));
 }
 
 async function copyText(text: string): Promise<boolean> {
@@ -141,44 +125,38 @@ async function copyText(text: string): Promise<boolean> {
   try { return document.execCommand('copy'); } catch { return false; } finally { box.remove(); }
 }
 
+const state = (p: Person) => (behind(p) ? 'Waiting for a connection to send your newest dates' : `Up to date since ${onDay(p.sent)}`);
+
 /** One person already shared with. */
-export function openPerson(p: Person, changed: () => void): void {
+function openPerson(p: Person, changed: () => void): void {
   const el = addSheet(`<h3>${esc(p.name)}</h3>
-    <p class="sub">${WHO[p.as].label.replace(/^My/, 'Your')}. Last link made ${later(p.sent)}.${needsUpdate(p) ? ' Your dates have changed since then.' : ''}</p>
+    <p class="sub">${WHO[p.as].label.replace(/^My/, 'Your')}. ${state(p)}.</p>
     <div class="code"><small>Code</small><b>${showCode(p.code)}</b></div>
-    <button class="btn" type="button" data-new>Send a new link</button>
-    <button class="btn ghost" type="button" data-edit>Change what they see</button>
+    <button class="btn" type="button" data-edit>Change what they see</button>
+    <button class="btn ghost" type="button" data-copy>Copy the link again</button>
     <button class="textlink" type="button" data-stop>Stop sharing</button>`, p.name);
-  let live = true;
-  el.querySelector('[data-new]')!.addEventListener('click', async (e) => {
-    const b = e.currentTarget as HTMLButtonElement;
-    b.disabled = true;
-    b.textContent = 'Locking\u2026';
-    if (await makeAndShow(p, changed, () => live)) return;
-    b.disabled = false;
-    b.textContent = 'Send a new link';
-    toast('That did not work. Nothing was shared.', 3500);
-  });
+  handOver(el, message(p.from, linkText(p)));
   el.querySelector('[data-edit]')!.addEventListener('click', () => chooseWhat(p, changed));
   el.querySelector('[data-stop]')!.addEventListener('click', async () => {
     const yes = await confirmSheet({
       title: `Stop sharing with ${p.name}?`, yes: 'Stop sharing', no: 'Keep sharing',
-      body: `They get no new dates. SikLo cannot reach into their device, so what you already sent stays there until ${later(new Date(Date.parse(p.sent) + KEEP_DAYS * 86_400_000).toISOString())}, then disappears.`,
+      body: 'The dates are erased from the sharing service and the link stops working. Their copy goes the next time their SikLo is online. SikLo cannot take back what they already saw or saved as a picture.',
     });
     if (!yes) return;
     forgetPerson(p.id);
     changed();
-    toast('Stopped. No new dates will be sent');
+    await sync();
+    toast(navigator.onLine ? 'Stopped sharing' : 'Stops as soon as you are online', 3000);
   });
-  openSheet(el, () => { live = false; gone(el)(); });
+  openSheet(el, gone(el));
 }
 
 const CHEVRON = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
 
 /** Fills Profile's list of people. */
-export function mountPeople(list: HTMLElement): void {
+export function mountPeople(list: HTMLElement, signal: AbortSignal): void {
   const render = () => {
-    list.innerHTML = people().map((p) => `<button class="rowbtn" type="button" data-id="${esc(p.id)}"><span class="grow"><b>${esc(p.name)}</b><small>${needsUpdate(p) ? 'Your dates changed. Send a new link' : `Link made ${later(p.sent)}`}</small></span>${CHEVRON}</button>`).join('');
+    list.innerHTML = people().map((p) => `<button class="rowbtn" type="button" data-id="${esc(p.id)}"><span class="grow"><b>${esc(p.name)}</b><small>${state(p)}</small></span>${CHEVRON}</button>`).join('');
   };
   list.addEventListener('click', (e) => {
     const id = (e.target as Element).closest<HTMLElement>('[data-id]')?.dataset.id;
@@ -187,4 +165,5 @@ export function mountPeople(list: HTMLElement): void {
   });
   document.getElementById('shareBtn')?.addEventListener('click', () => shareCalendar(render));
   render();
+  signal.addEventListener('abort', onSaved(render));   // "waiting" goes once it was sent
 }

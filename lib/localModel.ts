@@ -8,8 +8,7 @@
  *
  * Everything runs in the page. The engine (llama.cpp built to WebAssembly) is
  * part of the app, so once the model file is on the device no connection is
- * used. Nothing the person types or logs is sent anywhere, with the model or
- * without it.
+ * used. The model sends nothing the person types or logs anywhere.
  *
  * What the model may not do:
  *   - see an urgent, medicine, pregnancy or crisis question; those are answered
@@ -61,7 +60,7 @@ export const modelStatus = () => status;
  */
 export function deviceCanRunModel(): boolean {
   if (!FULL_AI || typeof WebAssembly === 'undefined' || typeof navigator === 'undefined') return false;
-  // The phone apps have no internet permission and leave the engine out; see README
+  // The phone apps may not contact the model's site and leave the engine out; see README
   if (isNative()) return false;
   if (typeof navigator.storage?.getDirectory !== 'function') return false;
   const n = navigator as Navigator & { deviceMemory?: number };

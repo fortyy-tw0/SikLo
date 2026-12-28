@@ -14,9 +14,9 @@ Live at **https://siklo-ph.vercel.app/**
 
 Most cycle apps ask you to make an account, then keep your period dates, your
 symptoms and your sex life on their servers. SikLo asks for none of that. There
-is no sign-up, no email, no password and no server holding your records. You
+is no sign-up, no email, no password and no server that can read your records. You
 open it, answer five short questions, and everything you log from then on stays
-on the device in your hand.
+on the device in your hand, unless you choose to share it.
 
 It is built around one idea: **a person should be able to understand her own
 cycle without trading away her privacy, and without being told things that
@@ -104,18 +104,18 @@ file, and restore it on another device.
 **Shares only what you choose.** You can share your calendar with a partner, a parent, a friend
 or anyone you trust. SikLo asks who they are to you, and you choose what they see: this period
 and the next estimate, and if you like, your cycle day or the estimated fertile days. Never
-your symptoms, moods, notes, intercourse or past cycles. The dates travel locked inside a link, and
-open with a code you tell them. There is still no server, so they get new dates only when you
-send a new link, and their copy disappears after 45 days. In the phone apps they can also put it
-on their Home Screen.
+your symptoms, moods, notes, intercourse or past cycles. You send one
+link and tell them a code, and the link stays the same: when your dates change, they see the change.
+The dates are locked on your device first, so the online service that passes them on cannot read
+them. You can stop at any time. In the phone apps they can also put it on their Home Screen.
 
 **Reminds you quietly.** The phone apps can remind you two days before your estimated
 period, once a day to log, or both. Reminders are off until you turn them on, and they
 never mention your period, even on a locked screen. The website cannot send them.
 
 **Works without a connection.** After the first visit, SikLo opens and works on a bus, in a
-barangay with no signal, or on a phone with no load. Nothing it does requires
-the internet.
+barangay with no signal, or on a phone with no load. Only sharing
+your calendar needs the internet.
 
 ## What it will never do
 
@@ -125,7 +125,8 @@ Being clear about the limits is part of the design:
 - It does not name medicines or doses.
 - It does not identify days when sex cannot lead to pregnancy.
 - It does not tell you whether you are pregnant; a test does that.
-- It does not send your records anywhere by itself. There is no server to send them to.
+- It does not send your records anywhere by itself. Only a calendar you choose to share is
+  sent, locked, and never your symptoms, moods or notes.
 
 When a question crosses into a crisis, SikLo stops answering and gives real
 numbers: the NCMH Crisis Hotline on 1553, 0919-057-1553 or 0917-899-8727, and
@@ -196,9 +197,16 @@ is explained in `docs/iphone-test.md`.
 
 ### What protects your records, and what does not
 
-- Records are not sent anywhere. The Android app does not have the internet
-  permission, so Android itself blocks it. The website only allows its own files
-  and the model download.
+- Records are not sent anywhere unless someone shares their calendar. The phone apps can
+  contact one address, the sharing service. The website can contact its own address and
+  the model download. The page itself refuses any other (`connect-src` in `lib/shell.html`).
+- A **shared calendar** is locked on the device with AES-256-GCM before it is sent. The key
+  comes from a secret in the link, after the `#` that browsers never send, and a code told
+  separately. The service (`api/share/[id].js`, a Vercel Function with an Upstash Redis
+  store) gets neither, so it holds text it cannot read. It can tell that some calendar was
+  updated or opened, and when. It stores no names, accounts or internet addresses, though
+  Vercel sees the address of each visit, as it does for the website. Stopping erases the
+  text at once, and a calendar without an update for 90 days is forgotten.
 - Records are **not encrypted by SikLo**. Anyone who can unlock the device and
   open the app can read them, unless the app lock is on.
 - The phone apps have an optional **app lock**: a six-number code, with fingerprint
@@ -207,7 +215,8 @@ is explained in `docs/iphone-test.md`.
   what is stored. A forgotten code cannot be recovered, only erased with the records.
 - The website and the phone apps can make an **encrypted backup file** and restore it
   with its password (AES-256-GCM, key from PBKDF2-SHA-256 with 600,000 rounds). SikLo
-  uploads nothing and cannot recover a lost password. A file from one opens in the other.
+  does not upload it and cannot recover a lost password. It includes the links of people
+  someone shares with, so a new phone carries on with them. A file from one opens in the other.
 - **Safari deletes a website's records** after seven days of Safari use without a visit.
   SikLo asks the browser to keep them, and on an iPhone shows how to add it to the Home
   Screen, which is not affected. The Home Screen copy keeps its own records.
@@ -225,7 +234,7 @@ and the rules that keep it honest: a topic that names a dose or reads as a
 diagnosis fails the build rather than reaching a reader. The same build derives
 the vocabulary that decides whether a question is about periods at all, then
 compiles everything into a TypeScript file the browser carries with it. That is
-why the assistant works with no connection and no server: Python does the work
+why the assistant works with no connection: Python does the work
 once, on a laptop, and ships the result. Adding to the library means adding a
 Markdown file in `backend/articles/`, its Filipino version in `backend/filipino.md`,
 and running `npm run knowledge`; see

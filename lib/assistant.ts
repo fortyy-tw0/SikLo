@@ -482,19 +482,19 @@ const APP_HELP: Record<AppHelp, { text: string; next: string[] }> = {
       '• Record period start and end dates\n• Log flow, mood, symptoms, pain and temperature, with a note\n' +
       '• See an estimate of your next period, fertile window and phase\n• Look back month by month in Calendar\n' +
       '• See patterns and things worth raising at a check-up in Insights\n' +
-      '• Ask me about your records or menstrual health in general\nIt all works offline and stays on this device.',
+      '• Ask me about your records or menstrual health in general\n• Share your calendar with someone you trust\nEverything but sharing works offline, and your records stay on this device.',
     next: ['What patterns have you noticed?', 'How do I log a symptom?'],
   },
   privacy: {
-    text: 'Your profile, dates and logs are kept on this device only. There is no account and SikLo has no server, so nothing you log or ask me is sent anywhere by itself. Dates leave it only if you share your calendar or save a backup file. This chat is not saved: it is gone when you leave the screen. Anyone who can unlock this device can open SikLo, so use a screen lock. The phone app can also ask for its own code: go to Profile, then “App lock”.',
+    text: 'Your profile, dates and logs are kept on this device only. There is no account, and nothing you log or ask me is sent anywhere by itself. If you share your calendar, only what you chose is sent, locked so that SikLo’s sharing service cannot read it. A backup file leaves only if you save one. This chat is not saved: it is gone when you leave the screen. Anyone who can unlock this device can open SikLo, so use a screen lock. The phone app can also ask for its own code: go to Profile, then “App lock”.',
     next: ['Is my data encrypted?', 'How do I delete my data?'],
   },
   encryption: {
-    text: 'SikLo does not add its own encryption to the records on this device. They are protected by whatever protects your device, so a screen lock matters. In the phone app you can turn on a lock with its own code, in Profile. It keeps people out of the app but does not encrypt the records. A backup file is encrypted, with a password you choose. Nothing is sent over the internet.',
+    text: 'SikLo does not add its own encryption to the records on this device. They are protected by whatever protects your device, so a screen lock matters. In the phone app you can turn on a lock with its own code, in Profile. It keeps people out of the app but does not encrypt the records. A backup file is encrypted, with a password you choose. A calendar you share is encrypted on this device before it is sent, and opens only with the link and its code.',
     next: ['Who can see my data?', 'How do I delete my data?'],
   },
   offline: {
-    text: 'Yes, everything works without internet: logging, estimates, Insights and this chat. Your records and the health library are on the device, so airplane mode makes no difference.',
+    text: 'Yes, everything works without internet: logging, estimates, Insights and this chat. Your records and the health library are on the device, so airplane mode makes no difference. Only sharing your calendar needs a connection.',
     next: ['Who can see my data?', 'What can this app do?'],
   },
   delete: {
@@ -506,7 +506,7 @@ const APP_HELP: Record<AppHelp, { text: string; next: string[] }> = {
     next: ['How do I prepare for a check-up?'],
   },
   sharing: {
-    text: 'Yes. Go to Profile, then “Share my calendar”. You say who the person is to you, choose what they see, and send them a locked link with a code. They see this period and the estimate for the next one, never your symptoms, moods, notes or intercourse. When your dates change, you send a new link. Sharing is always your choice, and you can stop at any time.',
+    text: 'Yes. Go to Profile, then “Share my calendar”. You say who the person is to you, choose what they see, and send them one link and a code. They see this period and the estimate for the next one, never your symptoms, moods, notes or intercourse. The link stays the same: when your dates change, they see the change once you are both online. Sharing is always your choice, and you can stop at any time.',
     next: ['Who can see my data?'],
   },
   reminders: {

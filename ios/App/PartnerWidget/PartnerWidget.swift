@@ -2,7 +2,7 @@ import SwiftUI
 import WidgetKit
 
 /// The Home Screen widget for a calendar someone shared with this iPhone.
-/// It only picks today's words from the plan, and reads nothing else.
+/// It picks today's words from the plan, and looks for newer dates a few times a day (WidgetPlan.swift).
 struct Moment: TimelineEntry {
     let date: Date
     let name: String
@@ -22,13 +22,16 @@ struct Provider: TimelineProvider {
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<Moment>) -> Void) {
-        completion(Timeline(entries: moments(), policy: .never)) // the app reloads it when the dates change
+        Task {
+            await WidgetPlan.refresh()
+            completion(Timeline(entries: moments(), policy: .after(Date().addingTimeInterval(4 * 3600))))
+        }
     }
 
     /// One for now and one for each midnight ahead.
     private func moments() -> [Moment] {
         let now = Date()
-        guard let plan = WidgetPlan.read() else { return [.empty(now)] }
+        guard let plan = WidgetPlan.read()?.plan else { return [.empty(now)] }
         let calendar = Calendar(identifier: .gregorian)
         let read = DateFormatter()
         read.calendar = calendar
@@ -42,7 +45,7 @@ struct Provider: TimelineProvider {
             out.append(Moment(date: max(date, now), name: plan.name, title: day.t, detail: day.s))
             end = calendar.date(byAdding: .day, value: 1, to: date) ?? date
         }
-        out.append(Moment(date: max(end, now), name: plan.name, title: "Time for a new link", detail: "Ask for an update"))
+        out.append(Moment(date: max(end, now), name: plan.name, title: "No newer dates yet", detail: "Open SikLo to check"))
         return out
     }
 }

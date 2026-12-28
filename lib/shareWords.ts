@@ -7,7 +7,7 @@
  */
 import { addDays, diffDays, parseDate, toISO } from './cycle';
 import { cycleDayOf } from './cycleView';
-import { lastDay, stageOn, type Relationship, type Shared, type Stage } from './share';
+import { stageOn, type Relationship, type Shared, type Stage } from './share';
 
 export const WHO: Record<Relationship, { label: string; detail: string }> = {
   partner: { label: 'My partner', detail: 'Girlfriend, boyfriend, wife, husband, spouse' },
@@ -30,7 +30,7 @@ export function statusOn(s: Shared, date: string): Status {
   switch (stage) {
     case 'period': return { stage, title: `Day ${cycleDayOf(s.start, date)} of the period`, detail: s.next ? `Next one: ${fmtRange(s.next.from, s.next.to)}` : 'No estimate for the next one yet' };
     case 'unknown': return { stage, title: 'No estimate yet', detail: 'It needs a few recorded cycles first' };
-    case 'passed': return { stage, title: 'Time for a new link', detail: `This estimate has passed. Ask ${s.from} for an update` };
+    case 'passed': return { stage, title: 'No newer dates yet', detail: 'The last estimate has passed' };
     case 'now': return { stage, title: 'Period may start any day', detail: range };
     default: {
       const n = diffDays(parseDate(date), parseDate(s.next!.likely));
@@ -72,10 +72,12 @@ export function waysToHelp(s: Shared, stage: Stage): string[] {
 
 /** The message that carries the link. */
 export const message = (from: string, link: string): string =>
-  `${from} shared a SikLo calendar with you. Open the link, or paste this whole message into the SikLo app. Ask ${from} for the code.\n\n${link}`;
+  `${from} shared a SikLo calendar with you. Open the link, or paste this whole message into the SikLo app. Ask ${from} for the code. The link stays the same.\n\n${link}`;
 
 // ---------- Home Screen widget ----------
 export interface WidgetDay { d: string; t: string; s: string }
+/** Each update brings the next stretch. */
+const PLAN_DAYS = 45;
 export interface WidgetPlan { name: string; days: WidgetDay[] }
 
 /**
@@ -85,9 +87,10 @@ export interface WidgetPlan { name: string; days: WidgetDay[] }
 export function widgetPlan(s: Shared, today: string): WidgetPlan | null {
   if (!s.widget) return null;
   const days: WidgetDay[] = [];
-  for (let d = today; d <= lastDay(s); d = toISO(addDays(parseDate(d), 1))) {
+  for (let i = 0; i <= PLAN_DAYS; i++) {
+    const d = toISO(addDays(parseDate(today), i));
     const { title, detail } = statusOn(s, d);
     days.push({ d, t: title, s: detail });
   }
-  return days.length ? { name: s.from, days } : null;
+  return { name: s.from, days };
 }

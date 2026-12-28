@@ -26,6 +26,10 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: Check that the phone apps may contact only the sharing service
+        run: |
+          node build.mjs --native
+          grep -o "connect-src [^;]*" dist/index.html | tee /dev/stderr | grep -qx "connect-src 'self' blob: data: https://siklo-ph.vercel.app"
 
   android:
     runs-on: ubuntu-latest
@@ -36,16 +40,16 @@ jobs:
         with: { node-version: 24, cache: npm }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21, cache: gradle }
-      - run: npm ci && npm run app:sync
+      - run: npm ci && node build.mjs --native --service=http://localhost:8787 && npx cap sync   # shared calendars on this computer, not the real service
       - name: Build the app
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon
-      - name: Check it asks for no internet access
+      - name: Check what it asks for
         run: |
           APK=android/app/build/outputs/apk/debug/app-debug.apk
           AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
-          "$AAPT" dump permissions "$APK"
-          ! "$AAPT" dump permissions "$APK" | grep -q 'android.permission.INTERNET'
+          "$AAPT" dump permissions "$APK" | tee /tmp/permissions.txt
+          ! grep -E 'LOCATION|CONTACTS|CAMERA|RECORD_AUDIO|STORAGE|READ_MEDIA|AD_ID|EXACT_ALARM' /tmp/permissions.txt
       - name: Get the screen driver
         run: |
           curl -fsSL https://github.com/mobile-dev-inc/maestro/releases/latest/download/maestro.zip -o /tmp/m.zip
@@ -82,7 +86,12 @@ jobs:
         with: { node-version: 24, cache: npm }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
-      - run: npm ci && npm run app:sync
+      - run: npm ci && node build.mjs --native --service=http://localhost:8787 && npx cap sync   # shared calendars on this computer, not the real service
+      - name: Let this test build reach the service on this computer
+        run: |
+          for f in ios/App/App/Info.plist ios/App/PartnerWidget/Info.plist; do
+            /usr/libexec/PlistBuddy -c 'Add :NSAppTransportSecurity dict' -c 'Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true' "$f"
+          done
       - name: Build the app
         run: |
           xcodebuild -version

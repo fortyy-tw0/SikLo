@@ -59,7 +59,7 @@ export default function mount(signal: AbortSignal): void {
   byId('editSetup').addEventListener('click', () => goTo('name', 'forward'));
 
   // ---------- Sharing ----------
-  mountPeople(byId('people'));
+  mountPeople(byId('people'), signal);
   const theirs = received();
   if (theirs.length) {
     byId('sharedTitle').textContent = 'Shared with me';
@@ -156,7 +156,7 @@ export default function mount(signal: AbortSignal): void {
 
   // ---------- Delete ----------
   byId('wipeBtn').addEventListener('click', async () => {
-    if (!await confirmSheet({ title: 'Delete everything?', body: `Your setup answers, period dates, daily logs and shared calendars are removed from this device. This cannot be undone.${isNative() ? ' The app lock is turned off too. Backup files you saved elsewhere are not touched.' : ' Backup files you saved elsewhere are not touched.'}`, yes: 'Delete my data', no: 'Keep my data' })) return;
+    if (!await confirmSheet({ title: 'Delete everything?', body: `Your setup answers, period dates, daily logs and shared calendars are removed from this device, and people you share with lose access. This cannot be undone.${isNative() ? ' The app lock is turned off too. Backup files you saved elsewhere are not touched.' : ' Backup files you saved elsewhere are not touched.'}`, yes: 'Delete my data', no: 'Keep my data' })) return;
     wipe();
     if (isNative()) void import('@lib/protect').then((p) => p.unprotect()).catch(() => undefined);
     if (isNative()) void import('@lib/nativeReminders').then((r) => r.refresh());

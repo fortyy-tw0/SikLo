@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addDays, parseDate, toISO } from './cycle';
 import { buildCycleView } from './cycleView';
-import { buildShared, expired, findLink, fingerprint, isShared, KEEP_DAYS, makeLink, markOn, newCode, newId, openLink, readCode, ShareError, showCode, stageOn, tidyName, type Choice } from './share';
+import { buildShared, expired, findLink, fingerprint, isShared, KEEP_DAYS, linkText, lock, makeKey, markOn, newCode, newLink, readCode, ShareError, showCode, stageOn, tidyName, unlock, type Choice, type Shared } from './share';
 import { insight, message, statusOn, waysToHelp, widgetPlan } from './shareWords';
 import type { Period } from './types';
 
@@ -15,40 +15,48 @@ const choice: Choice = { from: 'Ana', as: 'partner', phase: true, fertile: false
 const shared = buildShared(view, choice, MADE);
 const problem = (p: string) => (e: unknown) => e instanceof ShareError && e.problem === p;
 
-test('a link opens with its code, from inside the whole message', async () => {
-  const id = newId(), code = newCode();
-  const link = await makeLink(shared, id, code);
-  assert.ok(link.startsWith('https://siklo-ph.vercel.app/#share='));
-  assert.ok(link.length < 700, `${link.length} characters`);
-  const found = findLink(message('Ana', link));
-  assert.equal(found.id, id);
-  assert.deepEqual(await openLink(found, readCode(` ${showCode(code).toLowerCase()} `)!, TODAY), shared);
+test('the message carries the link, and the same link opens newer dates', async () => {
+  const link = newLink(), code = newCode(), text = linkText(link);
+  assert.ok(text.startsWith('https://siklo-ph.vercel.app/#share='));
+  assert.ok(text.length < 100, `${text.length} characters`);
+  const found = findLink(message('Ana', text));
+  assert.deepEqual(found, link);
+  const key = await makeKey(link, code), theirs = await makeKey(found, readCode(` ${showCode(code).toLowerCase()} `)!);
+  assert.equal(theirs, key);
+  assert.deepEqual(await unlock(await lock({ shared, plan: null }, link.id, key), found.id, theirs), shared);
+  const newer = { ...shared, start: '2026-04-01', next: null };
+  assert.deepEqual(await unlock(await lock({ shared: newer, plan: null }, link.id, key), found.id, theirs), newer);
 });
 
-test('the dates cannot be read from the link', async () => {
-  const link = await makeLink(shared, newId(), 'ABCD2345');
-  const inside = Buffer.from(link.split('#share=')[1], 'base64url').toString('latin1');
-  for (const secret of ['Ana', '2026', 'partner', 'ABCD']) assert.ok(!inside.includes(secret), secret);
+test('what the service holds cannot be read, and neither can the link', async () => {
+  const link = newLink(), key = await makeKey(link, 'ABCD2345');
+  const held = Buffer.from(await lock({ shared, plan: widgetPlan(shared, TODAY) }, link.id, key), 'base64').toString('latin1');
+  const inLink = Buffer.from(linkText(link).split('#share=')[1], 'base64url').toString('latin1');
+  for (const secret of ['Ana', '2026', 'partner', 'ABCD', 'Period']) assert.ok(!held.includes(secret) && !inLink.includes(secret), secret);
 });
 
-test('a wrong code, a changed link and other text are refused', async () => {
-  const link = await makeLink(shared, newId(), 'ABCD2345');
-  await assert.rejects(openLink(findLink(link), 'ABCD2346', TODAY), problem('code'));
-  const swap = link.replace(/.{3}$/, (x) => (x === 'AAA' ? 'BBB' : 'AAA'));
-  await assert.rejects(openLink(findLink(swap), 'ABCD2345', TODAY), problem('code'));
-  const bytes = Buffer.from(link.split('#share=')[1], 'base64url');
-  bytes[2] ^= 1;                                  // whose calendar it updates is protected too
-  await assert.rejects(openLink(findLink(`#share=${bytes.toString('base64url')}`), 'ABCD2345', TODAY), problem('code'));
+test('a wrong code, a changed text and another address are refused', async () => {
+  const link = newLink(), key = await makeKey(link, 'ABCD2345'), text = await lock({ shared, plan: null }, link.id, key);
+  await assert.rejects(async () => unlock(text, link.id, await makeKey(link, 'ABCD2346')), problem('code'));
+  await assert.rejects(async () => unlock(text, link.id, await makeKey({ ...link, secret: newLink().secret }, 'ABCD2345')), problem('code'));
+  await assert.rejects(unlock(text, newLink().id, key), problem('code'));
+  await assert.rejects(unlock((text[0] === 'A' ? 'B' : 'A') + text.slice(1), link.id, key), problem('code'));
+  await assert.rejects(unlock('not base64!', link.id, key), problem('code'));
+  const strange = { ...shared, start: 'soon' } as Shared;
+  await assert.rejects(unlock(await lock({ shared: strange, plan: null }, link.id, key), link.id, key), problem('newer'));
+});
+
+test('links from a newer SikLo and other text are told apart', () => {
+  const bytes = Buffer.from(linkText(newLink()).split('#share=')[1], 'base64url');
   bytes[0] = 9;
   assert.throws(() => findLink(`#share=${bytes.toString('base64url')}`), problem('newer'));
   for (const text of ['', 'hello', '#share=', '#share=abc', `#share=${'A'.repeat(9000)}`]) assert.throws(() => findLink(text), problem('not_share'));
 });
 
-test('an old link is refused, and a kept one ends after its last day', async () => {
-  const link = await makeLink(shared, newId(), 'ABCD2345');
+test('a calendar without an update goes away after its last day', () => {
   const last = toISO(addDays(parseDate(TODAY), KEEP_DAYS));
   assert.equal(expired(shared, last), false);
-  await assert.rejects(openLink(findLink(link), 'ABCD2345', toISO(addDays(parseDate(last), 1))), problem('expired'));
+  assert.equal(expired(shared, toISO(addDays(parseDate(last), 1))), true);
 });
 
 test('codes avoid look-alikes and fit what people type', () => {
@@ -100,18 +108,17 @@ test('the grid marks the period, the estimate and, when shared, fertile days', (
 test('the widget has words for every day, only when allowed, and never the fertile estimate', () => {
   const f = buildShared(view, { ...choice, fertile: true }, MADE);
   const plan = widgetPlan(f, TODAY)!;
-  assert.equal(plan.days.length, KEEP_DAYS + 1);
+  assert.equal(plan.days.length, 46);
   assert.equal(plan.days[0].t, 'Period in about 21 days');
   assert.doesNotMatch(JSON.stringify(plan), /fertile|ovulat/i);
   assert.equal(widgetPlan({ ...f, widget: false }, TODAY), null);
 });
 
-test('a new link is suggested when a date changes, not as days go by', () => {
-  const was = fingerprint(view, PERIODS, choice);
-  const tomorrow = buildCycleView(PERIODS, '2026-04-10', null)!;
-  assert.equal(fingerprint(tomorrow, PERIODS, choice), was);
-  const more = [...PERIODS, period('2026-04-22', null)];
-  assert.notEqual(fingerprint(buildCycleView(more, '2026-04-22', null)!, more, choice), was);
+test('an update goes out when a date or a choice changes, not as days go by', () => {
+  const was = fingerprint(view, choice);
+  assert.equal(fingerprint(buildCycleView(PERIODS, '2026-04-10', null)!, choice), was);
+  assert.notEqual(fingerprint(buildCycleView([...PERIODS, period('2026-04-22', null)], '2026-04-22', null)!, choice), was);
+  assert.notEqual(fingerprint(view, { ...choice, widget: false }), was);
 });
 
 test('what comes in is checked before it is kept', () => {
