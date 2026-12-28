@@ -1,0 +1,46 @@
+# Makes SikLo.ipa, the app for a real iPhone. It is not signed: the person installing
+# it signs it with their own Apple account, so no Apple password or key is kept here.
+# Steps to install it: docs/iphone-test.md
+name: iPhone test app
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['.github/workflows/iphone-app.yml']
+permissions:
+  contents: read
+concurrency:
+  group: iphone-app-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci && npm run app:sync
+      - name: Build for a real iPhone
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -40
+      - name: Check it and pack it
+        run: |
+          APP=build/ios/Build/Products/Release-iphoneos/App.app
+          plutil -p "$APP/Info.plist" | grep -E 'CFBundleIdentifier|CFBundleSupportedPlatforms|iPhoneOS|MinimumOSVersion|NSFaceIDUsageDescription'
+          [ "$(lipo -archs "$APP/App")" = arm64 ]
+          xcrun vtool -show-build "$APP/App" | grep -E 'platform (IOS|2)$'
+          test -s "$APP/public/index.html"
+          # Everything the app loads at start must be inside it, or it closes at once
+          otool -L "$APP/App" | awk '/@rpath/ {print $1}' | sed 's|@rpath/||' | while read -r lib; do
+            case "$lib" in libswift*) continue;; esac
+            test -f "$APP/Frameworks/$lib" || { echo "Missing $lib"; exit 1; }
+          done
+          mkdir -p out/Payload && ditto "$APP" out/Payload/SikLo.app
+          (cd out && zip -qry SikLo.ipa Payload)
+          unzip -l out/SikLo.ipa
+      - uses: actions/upload-artifact@v4
+        with: { name: siklo-iphone, path: out/SikLo.ipa, if-no-files-found: error }

@@ -17,6 +17,8 @@ No Mac? Every push runs the app on an iPhone simulator on GitHub: open the
 screenshots at the bottom. The same page has `siklo-debug.apk`, which you can
 install on an Android phone.
 
+To try it on a real iPhone without a Mac, follow [iphone-test.md](iphone-test.md).
+
 ## 2. Run it
 
 ```bash
