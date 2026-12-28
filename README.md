@@ -181,8 +181,7 @@ npm run knowledge:test # 70 checks on the library and the topic rules
 
 The app itself is TypeScript throughout, no framework, built with esbuild into a
 single page and deployed on Vercel. The cycle prediction engine is copied
-byte-for-byte from the `backend` branch's `siklo-backend-ts`, so this app and
-the React Native app give the same answer for the same dates.
+byte-for-byte from the original backend, `siklo-backend-ts`.
 
 ### The Android and iPhone apps
 
@@ -253,16 +252,11 @@ Markdown file in `backend/articles/`, its Filipino version in `backend/filipino.
 and its plainer wording in `backend/another_way.md`, and running `npm run knowledge`; see
 `backend/README.md`.
 
-## Related branches
+## Branches
 
-- `main` — the website and the Android and iPhone apps
-- `backend` — the earlier on-device engine (`siklo-backend-ts`) and its Python version. The
-  prediction engine, the crisis checks, the rules for pill and pregnancy-test reminders and
-  symptoms in your own words are now in `main`. Its encrypted database and saved chats are
-  not: records here are stored as described above, and chats are never saved
-- `app` — the earlier React Native app
-- `phone-ai-trial` — an experiment with the AI built into some phones, not part of the
-  app
+- `main` — the whole app: the website, the Android and iPhone apps, and the health library
+- `backend` — where the original backend was built. The parts the app uses, and the full
+  history of that work, are now in `main`
 
 ## Who made it
 
