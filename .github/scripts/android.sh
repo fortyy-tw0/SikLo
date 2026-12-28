@@ -22,6 +22,10 @@ if [ $RESULT != 0 ] && ! find out/debug -name '01-welcome.png' | grep -q .; then
   echo 'The screen driver did not start. Trying once more.'
   (cd out && maestro test --debug-output debug "$ROOT/.maestro/siklo.yaml"); RESULT=$?
 fi
+if [ $RESULT = 0 ]; then
+  node .github/scripts/make-link.mjs > out/link.txt && . out/link.txt
+  (cd out && maestro test --debug-output debug -e LINK="$LINK" -e CODE="$CODE" "$ROOT/.maestro/sharing.yaml"); RESULT=$?
+fi
 adb exec-out screencap -p > out/last-screen.png
 [ $RESULT = 0 ] || maestro hierarchy 2>/dev/null | grep -oE '"(text|accessibilityText|hintText)" : "[^"]+"' | sort -u > out/on-screen.txt
 if adb logcat -d -v brief | grep -E 'ANR in ph\.siklo\.app|Process: ph\.siklo\.app'; then

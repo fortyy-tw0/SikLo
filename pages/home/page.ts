@@ -9,6 +9,9 @@ import { greetingForThisVisit, withName } from '@lib/greeting';
 import { openLogSheet } from '@lib/logSheet';
 import { endPeriod, openPeriod, startPeriod, startProblem, todayAction } from '@lib/periodActions';
 import { addSheet, closeSheet as closeAnySheet, openSheet as showSheet } from '@lib/sheet';
+import { needsUpdate, openPerson } from '@lib/shareSheets';
+import { people, received } from '@lib/shareStore';
+import { statusOn } from '@lib/shareWords';
 import { load, savedName, savePeriods } from '@lib/store';
 import { isNative } from '@lib/native';
 import { mountTabbar } from '@lib/tabbar';
@@ -365,7 +368,22 @@ export default function mount(signal: AbortSignal): void {
     let view: CycleView | null = null;
 
     let periods: Period[] = [...saved.periods];
+    // Calendars shared with this person, and people waiting for this person's new dates
+    const renderSharing = () => {
+      const theirs = received()[0]?.shared, waiting = people().filter(needsUpdate);
+      byId('sharedTip').hidden = !theirs;
+      if (theirs) byId('sharedTip').innerHTML = `<b>${esc(theirs.from)}:</b> ${esc(statusOn(theirs, today).title)}. <u>See calendar</u>`;
+      byId('updateTip').hidden = !waiting.length;
+      if (waiting.length) byId('updateTip').innerHTML = `<b>Your dates changed</b> since you last shared with ${esc(waiting[0].name)}. <u>Send a new link</u>`;
+    };
+    byId('sharedTip').addEventListener('click', () => navigate('shared', 'forward'));
+    byId('updateTip').addEventListener('click', () => {
+      const p = people().find(needsUpdate);
+      if (p) openPerson(p, renderSharing);
+    });
+
     const render = () => {
+      renderSharing();
       view = buildCycleView(periods, today, loadTracking().ovulation, { estimate: !estimateUnsuitable(saved.profile.life_stage) });
       byId('empty').hidden = !!view;
       byId('cycleContent').hidden = byId('moreContent').hidden = !view;

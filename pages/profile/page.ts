@@ -10,6 +10,8 @@ import {
 import { isNative, platform } from '@lib/native';
 import { goTo } from '@lib/nav';
 import { redirect } from '@lib/router';
+import { mountPeople } from '@lib/shareSheets';
+import { received } from '@lib/shareStore';
 import { addSheet, closeSheet, confirmSheet, openSheet } from '@lib/sheet';
 import { load, savedName, wipe } from '@lib/store';
 import { mountTabbar } from '@lib/tabbar';
@@ -55,6 +57,15 @@ export default function mount(signal: AbortSignal): void {
     `Setup saved on ${new Date(saved.saved_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}.`;
   byId('editDates').addEventListener('click', () => goTo('dates', 'forward'));
   byId('editSetup').addEventListener('click', () => goTo('name', 'forward'));
+
+  // ---------- Sharing ----------
+  mountPeople(byId('people'));
+  const theirs = received();
+  if (theirs.length) {
+    byId('sharedTitle').textContent = 'Shared with me';
+    byId('sharedSmall').textContent = theirs.map((r) => r.shared.from).join(', ');
+  }
+  byId('sharedBtn').addEventListener('click', () => goTo('shared', 'forward'));
 
   // ---------- Lock (phone apps) and backup ----------
   if (isNative()) {
@@ -145,7 +156,7 @@ export default function mount(signal: AbortSignal): void {
 
   // ---------- Delete ----------
   byId('wipeBtn').addEventListener('click', async () => {
-    if (!await confirmSheet({ title: 'Delete everything?', body: `Your setup answers, period dates and daily logs are removed from this device. This cannot be undone.${isNative() ? ' The app lock is turned off too. Backup files you saved elsewhere are not touched.' : ' Backup files you saved elsewhere are not touched.'}`, yes: 'Delete my data', no: 'Keep my data' })) return;
+    if (!await confirmSheet({ title: 'Delete everything?', body: `Your setup answers, period dates, daily logs and shared calendars are removed from this device. This cannot be undone.${isNative() ? ' The app lock is turned off too. Backup files you saved elsewhere are not touched.' : ' Backup files you saved elsewhere are not touched.'}`, yes: 'Delete my data', no: 'Keep my data' })) return;
     wipe();
     if (isNative()) void import('@lib/protect').then((p) => p.unprotect()).catch(() => undefined);
     if (isNative()) void import('@lib/nativeReminders').then((r) => r.refresh());

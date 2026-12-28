@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(ScreenColorPlugin.class);
         registerPlugin(ProtectPlugin.class);
+        registerPlugin(SharePlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }

@@ -11,7 +11,7 @@
 export interface Fast { getItem(key: string): string | null; setItem(key: string, value: string): void; removeItem(key: string): void }
 export interface Durable { get(key: string): Promise<string | null>; set(key: string, value: string): Promise<void>; remove(key: string): Promise<void> }
 
-const KEYS = ['siklo-profile', 'siklo-tracking', 'siklo-theme', 'siklo-reminders'] as const;
+const KEYS = ['siklo-profile', 'siklo-tracking', 'siklo-theme', 'siklo-reminders', 'siklo-share'] as const;
 const CHANGE = 'siklo-change';
 
 /** Call at the moment of a change, before the copy starts. */

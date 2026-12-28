@@ -1,4 +1,4 @@
-/** Tells the phone app that something in localStorage changed. The website has no listener. */
-let listener: (() => void) | null = null;
-export const onSaved = (fn: () => void): void => { listener = fn; };
-export const announceSave = (): void => listener?.();
+/** Tells whoever keeps a copy that something in localStorage changed. */
+const listeners: (() => void)[] = [];
+export const onSaved = (fn: () => void): void => { listeners.push(fn); };
+export const announceSave = (): void => listeners.forEach((fn) => fn());

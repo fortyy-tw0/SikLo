@@ -4,4 +4,10 @@
     <string name="title_activity_main">SikLo</string>
     <string name="package_name">ph.siklo.app</string>
     <string name="custom_url_scheme">ph.siklo.app</string>
+    <string name="widget_label">Shared calendar</string>
+    <string name="widget_description">Shows a calendar someone shared with you</string>
+    <string name="widget_empty">No calendar here yet</string>
+    <string name="widget_empty_detail">Open a shared link in SikLo first</string>
+    <string name="widget_old">Time for a new link</string>
+    <string name="widget_old_detail">Ask for an update</string>
 </resources>

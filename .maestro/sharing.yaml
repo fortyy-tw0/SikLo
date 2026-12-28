@@ -1,0 +1,91 @@
+# Sharing, on the same simulator after siklo.yaml: make a link for a partner, then be the
+# partner and open one (made by .github/scripts/make-link.mjs), and put the widget on the Home Screen.
+appId: ph.siklo.app
+---
+- launchApp
+- extendedWaitUntil: { visible: "Profile", timeout: 60000 }
+- tapOn: "Profile"
+- scrollUntilVisible: { element: "Share my calendar.*", direction: DOWN, centerElement: true }
+- waitForAnimationToEnd
+- tapOn: "Share my calendar.*"
+- extendedWaitUntil: { visible: "Who is this person to you.*", timeout: 15000 }
+- waitForAnimationToEnd
+- takeScreenshot: 30-share-who
+- tapOn: "My partner.*"
+- extendedWaitUntil: { visible: "Period dates.*", timeout: 15000 }
+- waitForAnimationToEnd
+- takeScreenshot: 31-share-what
+- tapOn: "Your name, as they know you"
+- inputText: "Sam"
+- tapOn: "Their name"
+- inputText: "Alex"
+- pressKey: Enter
+- extendedWaitUntil: { visible: "Ready for Alex", timeout: 30000 }
+- waitForAnimationToEnd
+- takeScreenshot: 32-share-ready
+- tapOn: "Send the link"
+- waitForAnimationToEnd
+- takeScreenshot: 33-share-window
+- stopApp
+- launchApp
+- extendedWaitUntil: { visible: "Profile", timeout: 60000 }
+- tapOn: "Profile"
+# On the other side
+- scrollUntilVisible: { element: "Open a shared calendar.*", direction: DOWN, centerElement: true }
+- waitForAnimationToEnd
+- tapOn: "Open a shared calendar.*"
+- extendedWaitUntil: { visible: "The message you got", timeout: 15000 }
+- tapOn: "The message you got"
+- inputText: ${LINK}
+- tapOn: "Code"
+- inputText: ${CODE}
+- pressKey: Enter
+- extendedWaitUntil: { visible: "Period in about 10 days.*", timeout: 30000 }
+- waitForAnimationToEnd
+- takeScreenshot: 34-partner
+- scrollUntilVisible: { element: "Add the Home Screen widget", direction: DOWN, centerElement: true }
+- takeScreenshot: 35-partner-help
+- tapOn: "Add the Home Screen widget"
+- runFlow:
+    when: { platform: Android }
+    commands:
+      - extendedWaitUntil: { visible: "(?i)add to home screen", timeout: 20000 }
+      - takeScreenshot: 36-widget-offer
+      - tapOn: "(?i)add to home screen"
+      - waitForAnimationToEnd
+      - pressKey: Home
+      - extendedWaitUntil: { visible: "Period in about 10 days", timeout: 20000 }
+      - waitForAnimationToEnd
+      - takeScreenshot: 37-widget
+      # Taken away with the calendar
+      - launchApp: { stopApp: false }
+      - scrollUntilVisible: { element: "Remove this calendar", direction: DOWN, centerElement: true }
+      - tapOn: "Remove this calendar"
+      - tapOn: "Remove"
+      - waitForAnimationToEnd
+      - pressKey: Home
+      - extendedWaitUntil: { visible: "No calendar here yet", timeout: 20000 }
+# The iPhone's Home Screen belongs to iOS and differs between versions, so placing the widget is only tried.
+# iphone.sh checks that its words arrived.
+- runFlow:
+    when: { platform: iOS }
+    commands:
+      - extendedWaitUntil: { visible: "Hold your Home Screen.*", timeout: 5000, optional: true }
+      - pressKey: Home
+      - waitForAnimationToEnd
+      - longPressOn: { point: "50%,70%" }
+      - tapOn: { text: "Edit", optional: true }
+      - tapOn: { text: "Add Widget", optional: true }
+      - waitForAnimationToEnd
+      - tapOn: { text: "Search Widgets", optional: true }
+      - inputText: { text: "SikLo", optional: true }
+      - waitForAnimationToEnd
+      - takeScreenshot: 36-widget-search
+      - tapOn: { text: "SikLo.*", index: 1, optional: true }
+      - waitForAnimationToEnd
+      - takeScreenshot: 36b-widget-offer
+      - tapOn: { text: ".*Add Widget", optional: true }
+      - waitForAnimationToEnd
+      - tapOn: { text: "Done", optional: true }
+      - waitForAnimationToEnd
+      - takeScreenshot: 37-widget

@@ -20,7 +20,7 @@ export type Personal =
   | 'next_period' | 'late' | 'why_late' | 'last_period' | 'cycle_day' | 'phase' | 'cycle_length' | 'period_length'
   | 'fertile' | 'regular' | 'compare' | 'patterns' | 'range' | 'symptom_history' | 'my_concerns';
 export type AppHelp =
-  | 'features' | 'privacy' | 'encryption' | 'offline' | 'change_record' | 'delete' | 'prediction_vs_record' | 'accuracy' | 'reminders' | 'export';
+  | 'features' | 'privacy' | 'encryption' | 'offline' | 'change_record' | 'delete' | 'prediction_vs_record' | 'accuracy' | 'reminders' | 'export' | 'sharing';
 export type OffTopic = 'maths' | 'code' | 'sport' | 'cooking' | 'travel' | 'fun' | 'trivia';
 
 export type Intent =
@@ -140,6 +140,7 @@ const APP: [AppHelp, RegExp][] = [
   ['features', /\b(ano|anong|anu)\b.*\b(kaya|magagawa|nagagawa|ginagawa|puwedeng gawin|pwedeng gawin|silbi)\b.*\b(mo|mong|app|siklo)\b|\b(paano|pano) (ito )?(gamitin|gumagana)( \w+){0,2} (app|siklo|ito)\b/],
   ['prediction_vs_record', /\b(difference|different) between\b.*\b(predict\w*|estimat\w*|expected)\b|\b(predict\w*|estimat\w*)\b.*\b(vs|versus|or) (a )?(record\w*|confirm\w*|log\w*|actual|real)\b/],
   ['encryption', /\bencrypt\w*\b|\bpassword\b|\b(face id|fingerprint|app lock|passcode)\b/],
+  ['sharing', /\b(share|show|send|give)\b( \w+){0,3} (my )?(calendar|cycle|period dates?|dates)\b.*\b(with|to|partner|girlfriend|boyfriend|wife|husband|friend|mom|mother|someone)\b|\b(share|sharing) (my |the |a )?(calendar|cycle)\b|\b(partner|girlfriend|boyfriend|wife|husband) (see|view|get|have) my (calendar|cycle|dates)\b|\b(i[ -]?share|ibahagi|mag[ -]?share)\b.*\b(calendar|kalendaryo|cycle|petsa)\b/],
   ['privacy', /\b(privacy|private|who can see|where is my (data|information)|(is|are) my (data|information|logs?|records?) (safe|secure|private|stored|shared|uploaded|sent)|(do|does) (you|siklo|this app|the app|it) (share|sell|send|upload|store|keep)|server|account)\b/],
   ['offline', /\b(offline|internet|airplane mode|wi-?fi|no signal|without (load|data))\b/],
   ['delete', /\b(delete|erase|wipe|remove)\b.*\b(data|everything|logs?|records?|profile|history|account|entry|entries|period)\b/],

@@ -65,9 +65,15 @@ screen can take a moment longer to appear in it.
    backup to a few places, and restoring it on a second phone.
 3. **Try the reminders on real phones,** with the app closed and after a restart. Some
    Android brands stop apps in the background and may hold them back.
-4. **Encrypted storage.** The app lock keeps people out of the app, but SikLo does not
+4. **Try the shared-calendar widget on real phones,** the morning after placing it too: it
+   should change its words after midnight. On an iPhone the app and its widget share a folder, the
+   app group `group.ph.siklo.app`, which has to be turned on for both in Xcode's Signing page.
+   An app signed without it works, but its widget stays empty.
+   A shared link opens the website. Opening the app instead needs the final signing keys, so
+   until then people paste the message into the app.
+5. **Encrypted storage.** The app lock keeps people out of the app, but SikLo does not
    encrypt the records stored on the phone yet. Backup files are encrypted.
-5. **Try it with real phones and real people,** including TalkBack and VoiceOver.
+6. **Try it with real phones and real people,** including TalkBack and VoiceOver.
 
 ## 5. Put it in the stores
 

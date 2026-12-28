@@ -9,13 +9,15 @@ import home from '../pages/home/page';
 import insights from '../pages/insights/page';
 import index from '../pages/index/page';
 import profile from '../pages/profile/page';
+import shared, { expectLink } from '../pages/shared/page';
 import birthday from '../pages/setup/birthday/page';
 import context from '../pages/setup/context/page';
 import cycle from '../pages/setup/cycle/page';
 import dates from '../pages/setup/dates/page';
 import name from '../pages/setup/name/page';
 import { isNative } from './native';
-import { register, start } from './router';
+import { navigate, register, start } from './router';
+import { received } from './shareStore';
 import { load } from './store';
 import { applyTheme } from './theme';
 
@@ -31,6 +33,7 @@ register('ask', ask);
 register('calendar', calendar);
 register('insights', insights);
 register('profile', profile);
+register('shared', shared);
 
 // Someone who has set up goes straight to Today
 async function open(): Promise<void> {
@@ -43,7 +46,16 @@ async function open(): Promise<void> {
     await app.guard();   // nothing is drawn until the app lock, if there is one, is open
   }
   if (!isNative()) void import('./webRecords').then((w) => w.start());
-  start(load() ? 'home' : 'index');
+  const link = arrived();
+  if (link) history.replaceState(null, '', '/');   // a link opens its calendar, whatever was open before
+  start(link ? 'shared' : load() ? 'home' : received().length ? 'shared' : 'index');
+  window.addEventListener('hashchange', () => { if (arrived()) navigate('shared', 'forward'); });
+}
+/** Opened from a link someone sent: the locked dates are after the "#", and leave the address bar at once. */
+function arrived(): boolean {
+  if (!location.hash.startsWith('#share=')) return false;
+  expectLink(location.hash);
+  return true;
 }
 void open();
 

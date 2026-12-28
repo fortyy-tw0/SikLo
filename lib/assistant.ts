@@ -486,7 +486,7 @@ const APP_HELP: Record<AppHelp, { text: string; next: string[] }> = {
     next: ['What patterns have you noticed?', 'How do I log a symptom?'],
   },
   privacy: {
-    text: 'Your profile, dates and logs are kept on this device only. There is no account and SikLo has no server, so nothing you log or ask me is sent anywhere. This chat is not saved: it is gone when you leave the screen. Anyone who can unlock this device can open SikLo, so use a screen lock. The phone app can also ask for its own code: go to Profile, then “App lock”.',
+    text: 'Your profile, dates and logs are kept on this device only. There is no account and SikLo has no server, so nothing you log or ask me is sent anywhere by itself. Dates leave it only if you share your calendar or save a backup file. This chat is not saved: it is gone when you leave the screen. Anyone who can unlock this device can open SikLo, so use a screen lock. The phone app can also ask for its own code: go to Profile, then “App lock”.',
     next: ['Is my data encrypted?', 'How do I delete my data?'],
   },
   encryption: {
@@ -504,6 +504,10 @@ const APP_HELP: Record<AppHelp, { text: string; next: string[] }> = {
   export: {
     text: 'SikLo has no cloud backup, so your records live only on this device unless you make a copy. Go to Profile, then “Back up records”: it makes an encrypted file with a password you choose, and “Restore a backup” reads it again, on the website or in the phone app. For a check-up, Insights gathers your cycle lengths and the things worth raising, and you can show that screen.',
     next: ['How do I prepare for a check-up?'],
+  },
+  sharing: {
+    text: 'Yes. Go to Profile, then “Share my calendar”. You say who the person is to you, choose what they see, and send them a locked link with a code. They see this period and the estimate for the next one, never your symptoms, moods, notes or intercourse. When your dates change, you send a new link. Sharing is always your choice, and you can stop at any time.',
+    next: ['Who can see my data?'],
   },
   reminders: {
     text: 'The SikLo phone app can remind you, if you turn it on in Profile, under “Reminders”: two days before your estimated period, once a day to check in, or both. The words on the screen never mention your period. The website cannot send reminders, but Today always shows how many days are left.',

@@ -15,6 +15,14 @@ xcrun simctl install "$ID" build/ios/Build/Products/Debug-iphonesimulator/App.ap
 xcrun simctl launch "$ID" ph.siklo.app; sleep 30
 export MAESTRO_DRIVER_STARTUP_TIMEOUT=180000
 (cd out && maestro --device "$ID" test --debug-output debug "$ROOT/.maestro/siklo.yaml"); RESULT=$?
+if [ $RESULT = 0 ]; then
+  node .github/scripts/make-link.mjs > out/link.txt && . out/link.txt
+  (cd out && maestro --device "$ID" test --debug-output debug -e LINK="$LINK" -e CODE="$CODE" "$ROOT/.maestro/sharing.yaml"); RESULT=$?
+  # What the widget was given, in the folder it shares with the app
+  GROUP=$(xcrun simctl get_app_container "$ID" ph.siklo.app group.ph.siklo.app)
+  head -c 200 "$GROUP/widget.json" | tee out/widget.txt; echo
+  grep -q 'Period in about 10 days' out/widget.txt || { echo 'The widget did not get its words.'; RESULT=1; }
+fi
 xcrun simctl io "$ID" screenshot out/last-screen.png
 [ $RESULT = 0 ] || maestro --device "$ID" hierarchy 2>/dev/null | grep -oE '"(text|accessibilityText|hintText)" : "[^"]+"' | sort -u > out/on-screen.txt
 exit $RESULT

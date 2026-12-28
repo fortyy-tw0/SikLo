@@ -88,8 +88,8 @@ jobs:
           xcodebuild -version
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -40
-          test -d build/ios/Build/Products/Debug-iphonesimulator/App.app
+            -derivedDataPath build/ios CODE_SIGN_IDENTITY=- build | tail -40   # signed for the simulator only, so the app and widget can share a folder
+          test -d build/ios/Build/Products/Debug-iphonesimulator/App.app/PlugIns/PartnerWidget.appex
       - name: Get the screen driver
         run: |
           curl -fsSL https://github.com/mobile-dev-inc/maestro/releases/latest/download/maestro.zip -o /tmp/m.zip

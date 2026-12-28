@@ -49,6 +49,8 @@ test('questions about the app', () => {
   is('app', 'features', ['What can this app do?', 'help']);
   is('app', 'privacy', ['who can see my data', 'does siklo share my data']);
   is('app', 'encryption', ['is my data encrypted']);
+  is('app', 'sharing', ['can i share my calendar with my girlfriend', 'how do i share my calendar', 'can my partner see my cycle', 'paano ko i-share ang calendar ko sa jowa ko']);
+  is('app', 'export', ['share my report']);
   is('app', 'change_record', ['how do i log a symptom', 'i got my period today']);
   is('app', 'prediction_vs_record', ['what is the difference between predicted and recorded periods']);
 });

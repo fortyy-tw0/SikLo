@@ -101,6 +101,14 @@ uploaded, and nothing is used to train anything.
 or face before opening. The website and the phone apps can save an encrypted backup
 file, and restore it on another device.
 
+**Shares only what you choose.** You can share your calendar with a partner, a parent, a friend
+or anyone you trust. SikLo asks who they are to you, and you choose what they see: this period
+and the next estimate, and if you like, your cycle day or the estimated fertile days. Never
+your symptoms, moods, notes, intercourse or past cycles. The dates travel locked inside a link, and
+open with a code you tell them. There is still no server, so they get new dates only when you
+send a new link, and their copy disappears after 45 days. In the phone apps they can also put it
+on their Home Screen.
+
 **Reminds you quietly.** The phone apps can remind you two days before your estimated
 period, once a day to log, or both. Reminders are off until you turn them on, and they
 never mention your period, even on a locked screen. The website cannot send them.
@@ -117,7 +125,7 @@ Being clear about the limits is part of the design:
 - It does not name medicines or doses.
 - It does not identify days when sex cannot lead to pregnancy.
 - It does not tell you whether you are pregnant; a test does that.
-- It does not send your records anywhere, because there is nowhere to send them.
+- It does not send your records anywhere by itself. There is no server to send them to.
 
 When a question crosses into a crisis, SikLo stops answering and gives real
 numbers: the NCMH Crisis Hotline on 1553, 0919-057-1553 or 0917-899-8727, and
@@ -138,7 +146,7 @@ you tap **Save**.
 
 After that the tabs are: **Today** for where you are now, **Calendar** for the
 month, **Ask** for questions, **Insights** for patterns, and **Profile** to edit
-your dates, switch between light and dark, back up or restore your records, or delete
+your dates, switch between light and dark, share your calendar, back up or restore your records, or delete
 everything. In the phone apps, Profile also has the app lock and reminders.
 
 The phone apps are not in the app stores yet. To try one, see

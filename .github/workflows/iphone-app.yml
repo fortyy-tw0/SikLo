@@ -34,6 +34,7 @@ jobs:
           [ "$(lipo -archs "$APP/App")" = arm64 ]
           xcrun vtool -show-build "$APP/App" | grep -E 'platform (IOS|2)$'
           test -s "$APP/public/index.html"
+          test -f "$APP/PlugIns/PartnerWidget.appex/PartnerWidget"
           # Everything the app loads at start must be inside it, or it closes at once
           otool -L "$APP/App" | awk '/@rpath/ {print $1}' | sed 's|@rpath/||' | while read -r lib; do
             case "$lib" in libswift*) continue;; esac

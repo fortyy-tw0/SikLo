@@ -9,6 +9,7 @@
  */
 import { REMINDERS_KEY } from './reminders';
 import { announceSave } from './saved';
+import { SHARE_KEY } from './share';
 import { TRACKING_KEY } from './tracking';
 import type { Draft, OnboardingPayload, Period, Profile, SavedProfile } from './types';
 
@@ -111,11 +112,12 @@ export function savePeriods(periods: readonly Period[]): SavedProfile | null {
   return writeJson(storage('local'), SAVED_KEY, next) ? next : null;
 }
 
-/** Delete everything SikLo stored in this browser: setup, dates, logs and ovulation. */
+/** Delete everything SikLo stored in this browser: setup, dates, logs, ovulation and shared calendars. */
 export function wipe(): void {
   storage('local')?.removeItem(SAVED_KEY);
   storage('local')?.removeItem(TRACKING_KEY);
   storage('local')?.removeItem(REMINDERS_KEY);
+  storage('local')?.removeItem(SHARE_KEY);
   storage('session')?.removeItem(DRAFT_KEY);
   announceSave();
 }
