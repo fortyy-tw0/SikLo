@@ -266,11 +266,10 @@ and its plainer wording in `backend/another_way.md`, and running `npm run knowle
 
 ## Who made it
 
-- **Sofia** ([@fortyy-tw0](https://github.com/fortyy-tw0)) — SikLo's design, website, phone apps
-  and health library
-- **zhi** ([@suzhiboozi](https://github.com/suzhiboozi)) — the original backend: the cycle prediction
-  engine used here unchanged, and the work that the crisis checks, the pill and pregnancy-test
-  reminders and symptoms in your own words are based on
+- **Sofia** ([@fortyy-tw0](https://github.com/fortyy-tw0)) — SikLo's creator, and backend with Zhi
+- **Zhi** ([@suzhiboozi](https://github.com/suzhiboozi)) — backend with Sofia, including the cycle
+  prediction engine used here unchanged and the original pill and pregnancy-test reminders
+- **dstinnee** ([@dstinnee](https://github.com/dstinnee)) — frontend
 
 ## Licence
 
