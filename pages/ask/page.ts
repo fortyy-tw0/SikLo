@@ -1,6 +1,6 @@
 // Ask SikLo: the on-device assistant. The answer engine (lib/assistant.ts) replies
-// at once from the person's own records and the health library, and can say a topic
-// another way. All of it is part of the app.
+// at once from the person's own records and the health library, can say a topic another
+// way, and opens sharing when asked. All of it is part of the app.
 import { answerQuestion, MEDICAL_NOTE, SOURCE_LABEL, SUGGESTIONS, type Answer, type Basis, type Thread } from '@lib/assistant';
 import { estimateUnsuitable } from '@lib/context';
 import { buildCycleView, type CycleView } from '@lib/cycleView';
@@ -10,6 +10,8 @@ import { BASIS_FIL, OWN_LOGS_FIL, SOURCE_LABEL_FIL } from '@lib/filipino';
 import { buildMemory, type Memory } from '@lib/memory';
 import { redirect } from '@lib/router';
 import { HOTLINES } from '@lib/safety';
+import { openPerson, shareCalendar } from '@lib/shareSheets';
+import { people } from '@lib/shareStore';
 import { load } from '@lib/store';
 import { mountTabbar } from '@lib/tabbar';
 import { toast } from '@lib/toast';
@@ -84,6 +86,7 @@ export default function mount(signal: AbortSignal): void {
       + (answer.sources.length ? `<p class="src">${esc(answer.sources.join(' · '))}. ${esc(fil ? SOURCE_LABEL_FIL : SOURCE_LABEL)}</p>` : ''));
     if (answer.other) el.append(otherButton(el, answer.text, answer.other, AGAIN, 'Say it another way', 'Show the first answer'));
     if (answer.english && !answer.crisis) el.append(otherButton(el, answer.text, answer.english, '', 'Read in English', 'Basahin sa Filipino', ['fil', 'en']));
+    if (answer.about.kind === 'app' && answer.about.what === 'sharing') el.append(sharing());
     add(el);
     if (answer.next.length && !answer.crisis) add(chips(answer.next));
   }
@@ -104,6 +107,20 @@ export default function mount(signal: AbortSignal): void {
       label();
     });
     return b;
+  }
+
+  /** Opens the steps for sharing. Nothing is sent or stopped until the person confirms there. */
+  function sharing(): HTMLElement {
+    const el = make('acts', '<button class="btn" type="button">Share my calendar</button>'
+      + people().map((p) => `<button class="btn ghost" type="button" data-id="${esc(p.id)}">Change or stop sharing with ${esc(p.name)}</button>`).join(''));
+    el.addEventListener('click', (e) => {
+      const b = (e.target as Element).closest('button');
+      const p = people().find((x) => x.id === b?.dataset.id);
+      if (p) openPerson(p, () => undefined);
+      else if (b && !b.dataset.id) shareCalendar(() => undefined);
+      else if (b) toast('You no longer share with them');
+    });
+    return el;
   }
 
   let busy = false;

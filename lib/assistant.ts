@@ -507,7 +507,7 @@ const APP_HELP: Record<AppHelp, { text: string; next: string[] }> = {
     next: ['How do I prepare for a check-up?'],
   },
   sharing: {
-    text: 'You can share your calendar, and stop at any time, in Profile under “Sharing”. You choose who, and what they see. They get one link and a code, and your new dates reach them by themselves.',
+    text: 'You can share your calendar, and stop at any time. You choose who, and what they see. They get one link and a code, and your new dates reach them by themselves.',
     next: ['Who can see my data?'],
   },
   reminders: {
