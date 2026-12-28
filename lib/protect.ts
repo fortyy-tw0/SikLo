@@ -196,6 +196,7 @@ export async function mountProtection(signal: AbortSignal): Promise<void> {
     byId('lockNote').textContent = lock
       ? 'SikLo asks for your code when it opens and after a minute away. The lock does not encrypt your records on this phone, so keep the phone\u2019s own screen lock on too.'
       : 'The app lock is off, so anyone who can unlock this phone can open SikLo.';
+    byId('lockNote').hidden = false;
   };
   const allowBiometric = async (name: string): Promise<boolean> => {
     const yes = await confirmSheet({
