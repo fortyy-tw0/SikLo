@@ -53,7 +53,7 @@ That makes a written record genuinely useful:
 ## What it does
 
 **Tracks what you notice.** Period start and end dates, flow, mood, symptoms and
-temperature, plus intercourse with only the details that matter clinically:
+temperature, with your own words for a symptom that is not listed, plus intercourse with only the details that matter clinically:
 whether protection was used, and anything you noticed such as pain or bleeding
 afterwards. Everything is optional and nothing is required to keep using it.
 
@@ -106,9 +106,20 @@ link and tell them a code, and the link stays the same: when your dates change, 
 The dates are locked on your device first, so the online service that passes them on cannot read
 them. You can stop at any time. In the phone apps they can also put it on their Home Screen.
 
-**Reminds you quietly.** The phone apps can remind you two days before your estimated
-period, once a day to log, or both. Reminders are off until you turn them on, and they
-never mention your period, even on a locked screen. The website cannot send them.
+**Keeps track of a daily pill.** Enter the time you already take it, and Today asks whether you
+took or skipped it. Without an answer for two hours it shows as missed, and you can still correct
+that later. You can see the last 30 days, change any of them, and take a break between packs without
+those days counting as missed. SikLo never suggests a time, and it cannot tell you whether you are
+protected from pregnancy.
+
+**Remembers a pregnancy test.** Choose a day, with a note if you like. It stays on Today until you
+mark it done.
+
+**Reminds you quietly.** The phone apps can notify you two days before your estimated
+period, once a day to log, at the time of your pill, and on the morning of a pregnancy test.
+Reminders are off until you turn them on. Their words never mention your period, a pill or a
+test, even on a locked screen, unless you write your own words for the pill. The website cannot
+send notifications, so there a pill or test shows on Today when you open SikLo.
 
 **Works without a connection.** After the first visit, SikLo opens and works on a bus, in a
 barangay with no signal, or on a phone with no load. Only sharing
@@ -144,8 +155,9 @@ you tap **Save**.
 
 After that the tabs are: **Today** for where you are now, **Calendar** for the
 month, **Ask** for questions, **Insights** for patterns, and **Profile** to edit
-your dates, switch between light and dark, share your calendar, back up or restore your records, or delete
-everything. In the phone apps, Profile also has the app lock and reminders.
+your dates, switch between light and dark, share your calendar, set a pill or pregnancy-test reminder, back up or restore your records, or delete
+everything. In the phone apps, Profile also has the app lock, and reminders
+before your period and once a day.
 
 The phone apps are not in the app stores yet. To try one, see
 [docs/phone-apps.md](docs/phone-apps.md) for Android, or
@@ -162,9 +174,9 @@ npm install
 npm run dev            # http://localhost:8000
 npm run build          # production build into dist/
 npm run typecheck      # strict TypeScript
-npm test               # 234 checks: prediction, calendar, insights, safety, assistant, patterns
+npm test               # 267 checks: prediction, calendar, insights, reminders, sharing, safety, assistant
 npm run knowledge      # rebuild the health library (Python 3 + SQLite)
-npm run knowledge:test # 68 checks on the library and the topic rules
+npm run knowledge:test # 70 checks on the library and the topic rules
 ```
 
 The app itself is TypeScript throughout, no framework, built with esbuild into a
@@ -216,9 +228,14 @@ is explained in `docs/iphone-test.md`.
 - **Safari deletes a website's records** after seven days of Safari use without a visit.
   SikLo asks the browser to keep them, and on an iPhone shows how to add it to the Home
   Screen, which is not affected. The Home Screen copy keeps its own records.
-- The phone apps can send two **reminders**, both off until turned on: before the
-  estimated period, and a daily check-in. The phone itself schedules them, so nothing
-  leaves the device, and their words never mention periods.
+- The phone apps can send four **reminders**, all off until turned on: before the
+  estimated period, a daily check-in, a daily pill and a pregnancy test. The phone itself
+  schedules them, so nothing leaves the device. They can come a few minutes late. Pill
+  reminders are set 30 days ahead and renewed each time the app is used, so they stop if
+  SikLo is not opened for a month.
+- **Pill and pregnancy-test records** are kept with the daily logs: in the same place on the
+  device, in the encrypted backup file, and gone with **Delete my data**. A shared calendar
+  never includes them.
 - Without a backup file, losing the device loses the records. Android leaves them
   out of cloud backups; an iPhone backup includes them.
 - The library has 103 topics and **none has been medically reviewed yet**. That
@@ -239,8 +256,10 @@ and its plainer wording in `backend/another_way.md`, and running `npm run knowle
 ## Related branches
 
 - `main` — the website and the Android and iPhone apps
-- `backend` — the on-device engine (`siklo-backend-ts`) and the Python reference
-  implementation, including the health library and safety rules
+- `backend` — the earlier on-device engine (`siklo-backend-ts`) and its Python version. The
+  prediction engine, the crisis checks, the rules for pill and pregnancy-test reminders and
+  symptoms in your own words are now in `main`. Its encrypted database and saved chats are
+  not: records here are stored as described above, and chats are never saved
 - `app` — the earlier React Native app
 - `phone-ai-trial` — an experiment with the AI built into some phones, not part of the
   app

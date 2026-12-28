@@ -5,7 +5,9 @@
  */
 import { BackupError, backupName, describeBackup, MIN_PASSWORD, MOST_BYTES, openBackup, readHead, sealBackup, type Backup, type BackupProblem } from './backup';
 import { todayIso } from './dom';
+import { isNative } from './native';
 import { goTo } from './nav';
+import { pillOn } from './pill';
 import type { Bytes } from './secret';
 import { bringBack, people } from './shareStore';
 import { addSheet, closeSheet, confirmSheet, openSheet } from './sheet';
@@ -63,7 +65,7 @@ export interface Saving {
 export function backUpWith({ where, go, save }: Saving): void {
   passwordSheet({
     title: 'Back up your records',
-    html: `This makes one encrypted file with your setup answers, period dates and daily logs. ${where}<br><br>You need this password to restore it. SikLo does not keep it and cannot recover it.`,
+    html: `This makes one encrypted file with your setup answers, period dates, daily logs, and pill and test reminders. ${where}<br><br>You need this password to restore it. SikLo does not keep it and cannot recover it.`,
     go, busy: 'Encrypting\u2026', twice: true,
     run: async (password, live) => {
       const profile = load();
@@ -127,6 +129,9 @@ async function putBack(b: Backup, settled: Settled): Promise<void> {
   if (!replaceAll(b.profile, b.tracking)) { toast('There was not enough space. Nothing was changed.', 4000); return; }
   bringBack(b.sharing);
   const kept = await settled();
+  // On a new phone nobody has been asked about notifications yet
+  const { pill, tests } = loadTracking();
+  if (isNative()) void import('./nativeReminders').then(async (r) => { if (pillOn(pill) || tests.some((t) => !t.done)) await r.allowed(); await r.refresh(); });
   goTo('home', 'forward');
   toast(kept ? 'Your records are restored' : 'Restored, but this phone could not keep a second copy', kept ? 2500 : 5000);
 }

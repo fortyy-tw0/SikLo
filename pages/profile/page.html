@@ -70,15 +70,17 @@
     </section>
   </div>
 
-  <!-- Phone apps only: lib/nativeReminders.ts shows and fills this -->
-  <div id="reminders" hidden>
+  <!-- The first two are for the phone apps only (lib/nativeReminders.ts). The others: lib/ownReminders.ts -->
+  <div id="reminders">
     <h2>Reminders</h2>
     <section class="card group">
-      <button class="rowbtn" type="button" id="periodRemind"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 21h4"/></svg></span><span class="grow"><b>Before my next period</b><small>Two days before the estimate begins</small></span><span class="state" id="periodRemindState"></span></button>
-      <button class="rowbtn" type="button" id="dailyRemind"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><span class="grow"><b>Daily check-in</b><small>Skipped on days you already logged</small></span><span class="state" id="dailyState"></span></button>
+      <button class="rowbtn" type="button" id="periodRemind" hidden><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 21h4"/></svg></span><span class="grow"><b>Before my next period</b><small>Two days before the estimate begins</small></span><span class="state" id="periodRemindState"></span></button>
+      <button class="rowbtn" type="button" id="dailyRemind" hidden><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><span class="grow"><b>Daily check-in</b><small>Skipped on days you already logged</small></span><span class="state" id="dailyState"></span></button>
       <label class="rowbtn" id="dailyTimeRow" hidden><span class="grow"><b>Time</b></span><input type="time" id="dailyTime" aria-label="Daily check-in time" required></label>
+      <button class="rowbtn" type="button" id="pillBtn"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.8" y="8" width="18.4" height="8" rx="4" transform="rotate(-45 12 12)"/><path d="m9.2 9.2 5.6 5.6"/></svg></span><span class="grow"><b>Daily pill</b><small>Mark it as taken or skipped</small></span><span class="state" id="pillState"></span></button>
+      <button class="rowbtn" type="button" id="testBtn"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4M9 15l2 2 4-4"/></svg></span><span class="grow"><b>Pregnancy test</b><small>On a day you choose</small></span><span class="state" id="testState"></span></button>
     </section>
-    <p class="thint">Reminders say only “SikLo” and a few plain words. They never mention your period, even on a locked screen.</p>
+    <p class="thint" id="remindNote"></p>
   </div>
 
   <h2>Privacy</h2>

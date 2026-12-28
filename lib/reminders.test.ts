@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { buildCycleView } from './cycleView';
-import { DAYS_AHEAD, readReminders, remindersFor } from './reminders';
+import { breakPill, markPill, noPill, setPill } from './pill';
+import { DAYS_AHEAD, PILL_DAYS_AHEAD, readReminders, remindersFor } from './reminders';
 import type { Period } from './types';
 
 const p = (start_date: string): Period => ({ start_date, end_date: null, kind: 'period', end_state: 'unknown', flow_level: null });
@@ -32,8 +33,32 @@ test('the daily reminder skips a day already logged or a time already past, and 
   const ids = remindersFor({ period: true, daily: '20:00' }, view('2026-11-02'), '2026-11-02', '08:00', false).map((r) => r.id);
   assert.equal(new Set(ids).size, DAYS_AHEAD + 1);
 });
+const OFF = { period: false, daily: null }, NOW = { date: '2026-11-02', time: '08:00' };
+const pill = setPill(noPill(), '21:00', '', NOW);
+const tests = Array.from({ length: 12 }, (_, i) => ({ id: `${i}`, date: `2026-11-${String(28 - i).padStart(2, '0')}`, note: 'check if late', done: i === 11 }));
+const plan = (p = pill, time = NOW.time) => remindersFor(OFF, null, NOW.date, time, false, { pill: p, tests: [] });
+test('a pill is reminded of each day at its time, except one already marked and days on a break', () => {
+  assert.equal(plan().length, PILL_DAYS_AHEAD);
+  assert.deepEqual([plan()[0].date, plan()[0].time], ['2026-11-02', '21:00']);
+  assert.equal(plan(markPill(pill, NOW.date, 'taken'))[0].date, '2026-11-03');
+  assert.equal(plan(pill, '21:00')[0].date, '2026-11-03');
+  assert.equal(plan(breakPill(pill, '2026-11-09', NOW))[0].date, '2026-11-09');
+  assert.deepEqual(plan(noPill()), []);
+});
+test('a pregnancy test is reminded of on its morning, soonest first, and not once done', () => {
+  const r = remindersFor(OFF, null, NOW.date, NOW.time, false, { pill: noPill(), tests });
+  assert.deepEqual([r.length, r[0].date, r[0].time], [10, '2026-11-18', '09:00']);
+});
+test('everything together fits in what an iPhone holds, with no number used twice', () => {
+  const all = remindersFor({ period: true, daily: '20:00' }, view('2026-11-02'), '2026-11-02', '08:00', false, { pill, tests });
+  assert.ok(all.length <= 64, `${all.length}`);
+  assert.equal(new Set(all.map((r) => r.id)).size, all.length);
+});
+test('someone\'s own words for the pill are used as they wrote them', () => {
+  assert.equal(plan(setPill(pill, '21:00', 'Vitamins!', NOW))[0].body, 'Vitamins!');
+});
 test('a reminder on a locked phone gives nothing away', () => {
-  for (const r of remindersFor({ period: true, daily: '20:00' }, view('2026-11-02'), '2026-11-02', '08:00', false)) {
-    assert.doesNotMatch(`${r.title} ${r.body}`, /period|cycle|regla|mens|flow|bleed|cramp|fertil|ovulat|pregnan|pill|health|symptom|log\b/i);
+  for (const r of remindersFor({ period: true, daily: '20:00' }, view('2026-11-02'), '2026-11-02', '08:00', false, { pill, tests })) {
+    assert.doesNotMatch(`${r.title} ${r.body}`, /period|cycle|regla|mens|flow|bleed|cramp|fertil|ovulat|pregnan|pill|health|symptom|test|late|log\b/i);
   }
 });

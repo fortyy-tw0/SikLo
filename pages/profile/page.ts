@@ -4,6 +4,7 @@ import { diffDays, parseDate } from '@lib/cycle';
 import { byId } from '@lib/dom';
 import { isNative, platform } from '@lib/native';
 import { goTo } from '@lib/nav';
+import { mountOwnRows } from '@lib/ownReminders';
 import { redirect } from '@lib/router';
 import { mountPeople } from '@lib/shareSheets';
 import { received } from '@lib/shareStore';
@@ -53,6 +54,8 @@ export default function mount(signal: AbortSignal): void {
   }
   byId('sharedBtn').addEventListener('click', () => goTo('shared', 'forward'));
 
+  mountOwnRows(signal);
+
   // ---------- Lock (phone apps) and backup ----------
   if (isNative()) {
     void import('@lib/protect').then((p) => p.mountProtection(signal));
@@ -84,7 +87,7 @@ export default function mount(signal: AbortSignal): void {
 
   // ---------- Delete ----------
   byId('wipeBtn').addEventListener('click', async () => {
-    if (!await confirmSheet({ title: 'Delete everything?', body: `Your setup answers, period dates, daily logs and shared calendars are removed from this device, and people you share with lose access. This cannot be undone.${isNative() ? ' The app lock is turned off too. Backup files you saved elsewhere are not touched.' : ' Backup files you saved elsewhere are not touched.'}`, yes: 'Delete my data', no: 'Keep my data' })) return;
+    if (!await confirmSheet({ title: 'Delete everything?', body: `Your setup answers, period dates, daily logs, reminders and shared calendars are removed from this device, and people you share with lose access. This cannot be undone.${isNative() ? ' The app lock is turned off too. Backup files you saved elsewhere are not touched.' : ' Backup files you saved elsewhere are not touched.'}`, yes: 'Delete my data', no: 'Keep my data' })) return;
     wipe();
     if (isNative()) void import('@lib/protect').then((p) => p.unprotect()).catch(() => undefined);
     if (isNative()) void import('@lib/nativeReminders').then((r) => r.refresh());

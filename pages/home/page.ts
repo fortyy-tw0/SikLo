@@ -7,6 +7,7 @@ import { byId, esc, todayIso } from '@lib/dom';
 import { estimateUnsuitable } from '@lib/context';
 import { greetingForThisVisit, withName } from '@lib/greeting';
 import { openLogSheet } from '@lib/logSheet';
+import { mountOwn } from '@lib/ownReminders';
 import { endPeriod, openPeriod, startPeriod, startProblem, todayAction } from '@lib/periodActions';
 import { addSheet, closeSheet as closeAnySheet, openSheet as showSheet } from '@lib/sheet';
 import { received } from '@lib/shareStore';
@@ -377,6 +378,8 @@ export default function mount(signal: AbortSignal): void {
     renderShared();
     whenChanged(signal, renderShared);
     byId('sharedTip').addEventListener('click', () => navigate('shared', 'forward'));
+
+    mountOwn(byId('own'), signal);
 
     const render = () => {
       view = buildCycleView(periods, today, loadTracking().ovulation, { estimate: !estimateUnsuitable(saved.profile.life_stage) });
