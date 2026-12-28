@@ -216,6 +216,15 @@ appId: ph.siklo.app
     commands:
       - tapOn: { point: "50%,8%" }   # the dimmed part above the sheet closes it
 - extendedWaitUntil: { notVisible: "Enter the time you already take it.*", timeout: 15000 }
+# The day box for a pregnancy test, which has to fit the sheet on both phones
+- scrollUntilVisible: { element: "Pregnancy test.*", direction: DOWN, centerElement: true }
+- waitForAnimationToEnd
+- tapOn: { text: "Pregnancy test.*", retryTapIfNoChange: true }
+- extendedWaitUntil: { visible: "Choose a day to be reminded of.*", timeout: 15000 }
+- waitForAnimationToEnd
+- takeScreenshot: 20-f-test
+- tapOn: { point: "50%,8%" }
+- extendedWaitUntil: { notVisible: "Choose a day to be reminded of.*", timeout: 15000 }
 - scrollUntilVisible: { element: "Delete my data.*", direction: DOWN, centerElement: true }
 - tapOn: "Delete my data.*"
 - extendedWaitUntil: { visible: "Delete everything.*", timeout: 15000 }

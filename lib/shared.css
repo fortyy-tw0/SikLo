@@ -292,6 +292,9 @@ html[data-theme="dark"] .tabbar .tab-ask:focus-visible .ai-ring{box-shadow:0 8px
 .pwlabel{display:block;font-size:13px;font-weight:600;margin-top:14px}
 .pwinput{display:block;width:100%;height:50px;margin-top:6px;padding:0 14px;border:1.5px solid var(--line);border-radius:14px;
   background:var(--white);font:inherit;font-size:16px;color:var(--ink);outline:none}
+/* An iPhone gives time and date boxes a width of their own, which can run past the edge of the sheet */
+.pwinput:is([type="time"],[type="date"]){-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;text-align:left}
+.pwinput::-webkit-date-and-time-value{text-align:left}
 .pwinput:focus{border-color:var(--purple-500);box-shadow:0 0 0 3px var(--purple-100)}
 .pwshow{display:flex;align-items:center;gap:9px;min-height:44px;margin-top:4px;font-size:14px;color:var(--body)}
 .pwshow input{width:20px;height:20px;accent-color:var(--button)}
