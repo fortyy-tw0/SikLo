@@ -398,7 +398,7 @@ export const FILIPINO: Readonly<Record<string, { title: string; text: string }>>
   "privacy": {
     title: "Kung saan nakatago ang impormasyon mo",
     text:
-      "Nasa device na gamit mo lang ang profile at mga tala mo sa SikLo. Walang account, walang email at walang password, at gumagana ang app kahit walang internet. Puwede mong burahin ang lahat mula sa Profile, at mawawala sa device na ito ang mga sagot mo sa setup, mga petsa at mga tala. Kung may kahati ka sa device, tandaang puwede rin nilang buksan ang app.",
+      "Nasa device na gamit mo lang ang profile at mga tala mo sa SikLo, maliban sa calendar na pipiliin mong ibahagi. Walang account, walang email at walang password, at gumagana ang app kahit walang internet. Puwede mong burahin ang lahat mula sa Profile, at mawawala sa device na ito ang mga sagot mo sa setup, mga petsa at mga tala. Kung may kahati ka sa device, tandaang puwede rin nilang buksan ang app.",
   },
   "school-work": {
     title: "Regla sa school o trabaho",

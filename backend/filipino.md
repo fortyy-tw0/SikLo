@@ -237,7 +237,7 @@ Inilalarawan ng tracking ang nangyari na at tinatantiya ang susunod. Hindi nito 
 Kabilang sa mga unang senyales ng pagbubuntis ang hindi pagdating ng regla, masakit na suso, pagod, pagkahilo ng sikmura at madalas na pag-ihi. Halos kapareho ito ng mga ordinaryong sintomas bago ang regla, kaya hindi ito patunay. Ang pregnancy test, na pinakamaaasahan mula sa unang araw na hindi ka dinatnan, o ang pagpapatingin ang makakapagbigay ng totoong sagot. Hindi masasabi ng SikLo kung buntis ka.
 
 ## privacy | Kung saan nakatago ang impormasyon mo
-Nasa device na gamit mo lang ang profile at mga tala mo sa SikLo. Walang account, walang email at walang password, at gumagana ang app kahit walang internet. Puwede mong burahin ang lahat mula sa Profile, at mawawala sa device na ito ang mga sagot mo sa setup, mga petsa at mga tala. Kung may kahati ka sa device, tandaang puwede rin nilang buksan ang app.
+Nasa device na gamit mo lang ang profile at mga tala mo sa SikLo, maliban sa calendar na pipiliin mong ibahagi. Walang account, walang email at walang password, at gumagana ang app kahit walang internet. Puwede mong burahin ang lahat mula sa Profile, at mawawala sa device na ito ang mga sagot mo sa setup, mga petsa at mga tala. Kung may kahati ka sa device, tandaang puwede rin nilang buksan ang app.
 
 ## school-work | Regla sa school o trabaho
 Mas hindi nakaka-stress ang biglaang regla kung may kaunting napkin, ekstrang underwear at pampaginhawa sa bag mo. Makakatulong ding alam mo kung nasaan ang pinakamalapit na CR at clinic. Kung madalas kang hindi nakakapasok dahil sa sakit, medikal na usapin na iyon na dapat ipatingin, hindi dapat tiisin nang mag-isa.

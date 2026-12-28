@@ -64,6 +64,8 @@ export interface Thread {
   article?: string;
   intent?: Personal;
   subject?: Subject;
+  /** The last answer was urgent advice, which is repeated and never reworded. */
+  flag?: SafetyKind;
   /** The language of the last question, for a follow-up too short to tell ("PCOS?"). */
   lang?: 'en' | 'fil';
   /** Off-topic replies given so far, so they are not worded the same twice. */
@@ -595,12 +597,32 @@ const NEAREST: [RegExp, string][] = [
 
 // ---------- Putting an answer together ----------
 /** Asking for the last answer in other words. */
-const ANOTHER = /^(please |can you |could you |pls )*((say|put|explain|word|tell me) (it|that|this)( to me)? (another way|in (another|a different|a simpler) way|differently|(more )?simply|simpler|in (simple|simpler|plain|other) (words|terms|english))|(simpler|in other words|another way|in simple words|i (don't|dont|do not) (get|understand)( it| that)?))( please| pls)?[.?!]*$/i;
+const ANOTHER = new RegExp(`^(please |can you |could you |pls )*(${[
+  "(say|put|explain|word|tell me) (it|that|this)( to me)? (another way|in (another|a different|a simpler) way|differently|(more )?simply|simpler|in (simple|simpler|plain|other) (words|terms|english))",
+  'simpler|in other words|another way|in simple words',
+  "i (don'?t|do not|didn'?t|did not) (get|understand)( it| that)?",
+  '(paki ?paliwanag|ipaliwanag mo|sabihin mo)( ito| iyan| yan)? (nang|ng|sa) (mas )?(simple|simpleng (salita|paraan)|madali|madaling (salita|paraan)|ibang (salita|paraan))',
+  'mas simple(ng salita)?|(hindi|di) ko (po )?(ma|na)?(i)?intindihan( yan| iyan| iyon)?',
+].join('|')})( please| pls| po| naman)*[.?!]*$`, 'i');
+const asksAgain = (q: string) => ANOTHER.test(q.trim().replace(/’/g, "'"));
 
 export function answerQuestion(question: string, ctx: AnswerContext = {}): Answer {
-  const lang = languageOf(question) ?? ctx.thread?.lang ?? 'en';
+  let lang = languageOf(question) ?? ctx.thread?.lang ?? 'en';
+  if (asksAgain(question) && !safetyCheck(question)) {
+    if (ctx.thread?.flag) lang = ctx.thread.lang ?? lang;   // urgent advice again, in the language it was given in
+    // The other wordings are in English only, and the talk goes on in the person's language
+    else if (ctx.thread) return inOtherWords(ctx.thread, question, lang);
+  }
   const answer = answerInEnglish(suggestionBehind(question) ?? question, ctx);
   return lang === 'fil' ? inFilipino(answer, ctx) : { ...answer, thread: { ...answer.thread, lang } };
+}
+
+function inOtherWords(thread: Thread, asked: string, lang: 'en' | 'fil'): Answer {
+  const topic = ARTICLES.find((a) => a.id === thread.article);
+  const rest = { personal: [], crisis: false, lang: 'en' as const, thread: { ...thread, lang } };
+  return topic
+    ? { ...rest, kind: 'library', about: { kind: 'topic', id: topic.id, asked }, text: ANOTHER_WAY[topic.id], sources: [topic.title], showMedicalNote: true, basis: ['library'], next: RELATED[topic.id] ?? DEFAULT_NEXT }
+    : { ...rest, kind: 'unknown', about: { kind: 'clarify' }, text: 'I only have one wording for that answer. Tell me which part is unclear, or ask it in a different way.', sources: [], showMedicalNote: false, basis: [], next: [] };
 }
 
 function answerInEnglish(question: string, ctx: AnswerContext): Answer {
@@ -612,11 +634,11 @@ function answerInEnglish(question: string, ctx: AnswerContext): Answer {
   if (!asked) return make({ kind: 'unknown', about: { kind: 'empty' }, text: 'Ask me anything about cycles, symptoms, or what you have logged.' });
 
   // 1. Safety first, whatever else the message says
-  const flag = safetyCheck(asked);
+  const flag = safetyCheck(asked) ?? (asksAgain(asked) ? before.flag : undefined);
   if (flag) {
     const crisis = isCrisis(flag);
     const next = flag === 'pregnancy' ? ['What are early signs of pregnancy?', 'When should I take a pregnancy test?'] : [];
-    return make({ kind: 'safety', about: { kind: 'safety', flag }, text: FIXED_REPLIES[flag], crisis, showMedicalNote: !crisis, next, thread: { declined: before.declined } });
+    return make({ kind: 'safety', about: { kind: 'safety', flag }, text: FIXED_REPLIES[flag], crisis, showMedicalNote: !crisis, next, thread: { flag, declined: before.declined } });
   }
 
   const libraryAnswer = (article: Article, q: string): Answer => {
@@ -635,13 +657,6 @@ function answerInEnglish(question: string, ctx: AnswerContext): Answer {
       thread: { article: r.article, intent: what, subject, declined: before.declined },
     });
   };
-
-  // "Say that more simply" is about the last answer
-  const last = before.article && ANOTHER_WAY[before.article];
-  if (last && ANOTHER.test(asked)) {
-    const topic = ARTICLES.find((a) => a.id === before.article)!;
-    return make({ kind: 'library', about: { kind: 'topic', id: topic.id, asked }, text: last, sources: [topic.title], showMedicalNote: true, basis: ['library'], next: RELATED[topic.id] ?? DEFAULT_NEXT, thread: before });
-  }
 
   // 2. A detail the person already gave, such as "2 weeks late", is answered from that detail
   const today = ctx.today ?? ctx.view?.today ?? '';

@@ -20,10 +20,27 @@ test('a health answer comes with its other wording, and records and safety repli
 
 test('asking for it in simpler words says the last topic again', () => {
   const first = answerQuestion('why do i get cramps');
-  for (const q of ['say it another way', 'Can you explain that in simple words?', 'simpler please', "i don't understand"]) {
+  for (const q of ['say it another way', 'Can you explain that in simple words?', 'simpler please', "i don't understand", 'I did not understand', 'pakipaliwanag nang mas simple', 'hindi ko maintindihan']) {
     const again = answerQuestion(q, { thread: first.thread });
     assert.equal(again.text, ANOTHER_WAY.cramps, q);
     assert.equal(again.thread.article, 'cramps');
   }
   assert.notEqual(answerQuestion('say it another way').text, ANOTHER_WAY.cramps);
+});
+
+test('urgent advice is repeated whole, in the language it was given in', () => {
+  for (const q of ['I want to kill myself', 'sobrang dugo at nahihilo ako', 'severe pelvic pain']) {
+    const first = answerQuestion(q);
+    for (const more of ['say it in simpler words', 'i dont understand']) {
+      const again = answerQuestion(more, { thread: first.thread });
+      assert.equal(again.text, first.text, q);
+      assert.equal(again.crisis, first.crisis);
+      assert.equal(answerQuestion(more, { thread: again.thread }).text, first.text);
+    }
+  }
+});
+
+test('an answer with one wording says so instead of changing the subject', () => {
+  for (const q of ['When is my next period?', 'is my data private'])
+    assert.match(answerQuestion('say it in simpler words', { thread: answerQuestion(q).thread }).text, /only have one wording/);
 });

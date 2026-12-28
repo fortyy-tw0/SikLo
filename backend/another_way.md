@@ -238,7 +238,7 @@ Tracking looks at what has happened and carries it forward. It cannot confirm ov
 A missed period, tender breasts, tiredness, nausea and needing to pass urine more often can be early signs of pregnancy. They can just as well be ordinary premenstrual symptoms, so they cannot confirm anything. For a real answer, take a pregnancy test, most reliable from the first day of a missed period, or visit a healthcare professional. SikLo cannot tell you whether you are pregnant.
 
 ## privacy
-Your profile and logs stay on this device. You have no account, email or password here, and the app works without a connection. To delete your setup answers, dates and logs, go to the Profile screen. If you share this device, others can open the app too.
+Your profile and logs stay on this device. You have no account, email or password here, and the app works without a connection. Only a calendar you choose to share is sent, and it is locked first. To delete your setup answers, dates and logs, go to the Profile screen. If you share this device, others can open the app too.
 
 ## school-work
 Keep a few products, spare underwear and pain relief in your bag, so an unexpected period is less stressful. Know where the nearest toilet and clinic are. If pain regularly keeps you from school or work, that is a medical issue worth raising, not something to push through alone.
