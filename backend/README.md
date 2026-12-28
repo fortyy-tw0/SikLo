@@ -78,8 +78,7 @@ siklo_knowledge/
 tests/                   70 checks over the rules, the gate and the export
 ```
 
-The same schema is used by the FastAPI service on the `backend` branch, so the
-web app, the phone app and this service read one library.
+This folder is not the `backend` branch, where the app's original backend was built.
 
 ## Commands
 
